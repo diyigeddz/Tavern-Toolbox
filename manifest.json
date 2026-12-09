@@ -6,7 +6,7 @@
   "dependencies": [],
   "js": "index.js",
   "author": "local",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "auto_update": false,
   "minimum_client_version": "1.12.0"
 }
