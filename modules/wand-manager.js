@@ -1,13 +1,6 @@
 const MODULE_KEY = 'tavern_toolbox';
 const WAND_MENU_SELECTOR = '#extensionsMenu';
 const HIDDEN_CLASS = 'ttb-wand-hidden';
-const OWN_MARKER = 'ttbOwned';
-
-const DEFAULT_SETTINGS = Object.freeze({
-    wandManager: {
-        hiddenKeys: [],
-    },
-});
 
 let context;
 let observer;
@@ -16,53 +9,24 @@ let renderTimer;
 let applying = false;
 
 function getSettings() {
-    const root = context.extensionSettings;
-    if (!root[MODULE_KEY] || typeof root[MODULE_KEY] !== 'object') {
-        root[MODULE_KEY] = structuredClone(DEFAULT_SETTINGS);
+    const root = context?.extensionSettings;
+    if (!root || typeof root !== 'object') {
+        return { wandManager: { hiddenKeys: [] } };
     }
-
-    if (!root[MODULE_KEY].wandManager || typeof root[MODULE_KEY].wandManager !== 'object') {
-        root[MODULE_KEY].wandManager = structuredClone(DEFAULT_SETTINGS.wandManager);
-    }
-
+    root[MODULE_KEY] ??= {};
+    root[MODULE_KEY].wandManager ??= { hiddenKeys: [] };
     if (!Array.isArray(root[MODULE_KEY].wandManager.hiddenKeys)) {
         root[MODULE_KEY].wandManager.hiddenKeys = [];
     }
-
     return root[MODULE_KEY];
 }
 
 function saveSettings() {
-    context.saveSettingsDebounced();
+    context?.saveSettingsDebounced?.();
 }
 
 function normalizeText(value) {
-    return String(value ?? '')
-        .replace(/\s+/g, ' ')
-        .trim();
-}
-
-function shortHash(value) {
-    let hash = 2166136261;
-    const text = String(value);
-    for (let i = 0; i < text.length; i += 1) {
-        hash ^= text.charCodeAt(i);
-        hash = Math.imul(hash, 16777619);
-    }
-    return (hash >>> 0).toString(36);
-}
-
-function meaningfulClasses(element) {
-    const ignored = new Set([
-        'menu_button', 'menu_button_icon', 'interactable', 'list-group-item',
-        'flex-container', 'alignitemscenter', 'alignItemsCenter', 'justifyCenter',
-        'fa-solid', 'fa-fw', HIDDEN_CLASS,
-    ]);
-
-    return [...element.classList]
-        .filter((name) => !ignored.has(name))
-        .filter((name) => !name.startsWith('fa-'))
-        .sort();
+    return String(value ?? '').replace(/\s+/g, ' ').trim();
 }
 
 function humanizeId(id) {
@@ -72,10 +36,15 @@ function humanizeId(id) {
         .replace(/_container$/i, '')
         .replace(/_wand$/i, '')
         .replace(/^wand_?/i, '');
-
     if (!raw) return '';
 
     const known = {
+        data_bank: '查看全局、角色或数据文件',
+        attach_file: '将文件或图像附加到当前聊天中',
+        sd: '触发 Stable Diffusion',
+        caption: '生成图片描述',
+        gallery: '展示图库',
+        tts: 'TTS 播放/暂停',
         screen_share: '屏幕共享',
         prompt_inspector: 'Prompt Inspector',
         emulatorjs: 'EmulatorJS',
@@ -85,33 +54,26 @@ function humanizeId(id) {
         dice: 'Dice',
         objective: 'Objective',
     };
-
     if (known[raw]) return known[raw];
 
-    return raw
-        .replace(/[_-]+/g, ' ')
-        .replace(/\b\w/g, (char) => char.toUpperCase())
-        .trim();
+    return raw.replace(/[_-]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase()).trim();
 }
 
 function getLabel(element) {
-    // 先读容器自己的可访问名称。
-    const directCandidates = [
-        element.getAttribute('aria-label'),
-        element.getAttribute('title'),
+    const direct = [
+        element.getAttribute?.('aria-label'),
+        element.getAttribute?.('title'),
         element.dataset?.name,
         element.dataset?.label,
     ];
-
-    for (const candidate of directCandidates) {
+    for (const candidate of direct) {
         const label = normalizeText(candidate);
         if (label) return label;
     }
 
-    // 很多扩展把真正名称挂在 wand_container 里面的按钮/title/aria-label 上。
-    const descendants = element.querySelectorAll(
-        '[aria-label], [title], button, .menu_button, .extensionsMenuExtensionButton, span, a',
-    );
+    const descendants = element.querySelectorAll?.(
+        '[aria-label], [title], button, .menu_button, .extensionsMenuExtensionButton, span, a'
+    ) ?? [];
 
     for (const child of descendants) {
         const candidates = [
@@ -122,56 +84,28 @@ function getLabel(element) {
             child.innerText,
             child.textContent,
         ];
-
         for (const candidate of candidates) {
             const label = normalizeText(candidate);
             if (!label) continue;
-            // 跳过纯图标字符/FontAwesome 辅助文本。
             if (/^(fa-|fas |far |fab )/i.test(label)) continue;
             return label;
         }
     }
 
-    // 最后再读整个容器文字。
-    for (const candidate of [element.innerText, element.textContent]) {
-        const label = normalizeText(candidate);
-        if (label) return label;
-    }
+    const text = normalizeText(element.innerText || element.textContent);
+    if (text) return text;
 
-    // 真没有文字时，从稳定 ID 推导可读名称，不再显示一排“未命名菜单项”。
-    const fromId = humanizeId(element.id);
-    if (fromId) return fromId;
-
-    return '未命名菜单项';
+    return humanizeId(element.id) || '未命名菜单项';
 }
 
 function getStableKey(element) {
     if (element.id) return `id:${element.id}`;
-
-    const dataPriority = ['menuId', 'extensionId', 'action', 'name', 'source', 'type'];
-    for (const name of dataPriority) {
-        const value = normalizeText(element.dataset?.[name]);
-        if (value) return `data-${name}:${value}`;
-    }
-
-    const classes = meaningfulClasses(element);
-    if (classes.length) {
-        const label = getLabel(element);
-        return `class:${classes.join('.')}|label:${shortHash(label)}`;
-    }
-
     const label = getLabel(element);
-    const signature = `${element.tagName}|${label}`;
-    return `fallback:${shortHash(signature)}:${label.slice(0, 48)}`;
+    return `label:${label}`;
 }
 
-function getMeta(element, key) {
+function getMeta(element) {
     if (element.id) return `#${element.id}`;
-    if (key.startsWith('data-')) return key.split(':')[0];
-
-    const classes = meaningfulClasses(element);
-    if (classes.length) return `.${classes.join('.')}`;
-
     return '按菜单文字识别';
 }
 
@@ -182,37 +116,18 @@ function getMenu() {
 function getItems() {
     const menu = getMenu();
     if (!menu) return [];
-
     return [...menu.children]
-        .filter((element) => element instanceof HTMLElement)
-        .filter((element) => element.dataset?.[OWN_MARKER] !== 'true')
-        .map((element, index) => {
-            const key = getStableKey(element);
-            return {
-                element,
-                key,
-                label: getLabel(element),
-                meta: getMeta(element, key),
-                index,
-            };
-        });
+        .filter(el => el instanceof HTMLElement)
+        .map(el => ({
+            element: el,
+            key: getStableKey(el),
+            label: getLabel(el),
+            meta: getMeta(el),
+        }));
 }
 
 function hiddenSet() {
     return new Set(getSettings().wandManager.hiddenKeys);
-}
-
-function syncWandButton(menu) {
-    const button = document.querySelector('#extensionsMenuButton');
-    if (!button || !menu) return;
-
-    const hasVisibleItems = [...menu.children].some((child) => {
-        if (!(child instanceof HTMLElement)) return false;
-        if (child.classList.contains(HIDDEN_CLASS)) return false;
-        return getComputedStyle(child).display !== 'none';
-    });
-
-    button.style.display = hasVisibleItems ? '' : 'none';
 }
 
 function applyHiddenState() {
@@ -226,14 +141,13 @@ function applyHiddenState() {
         for (const item of getItems()) {
             item.element.classList.toggle(HIDDEN_CLASS, hidden.has(item.key));
         }
-        syncWandButton(menu);
     } finally {
         applying = false;
     }
 }
 
 function escapeHtml(value) {
-    return String(value)
+    return String(value ?? '')
         .replaceAll('&', '&amp;')
         .replaceAll('<', '&lt;')
         .replaceAll('>', '&gt;')
@@ -241,29 +155,92 @@ function escapeHtml(value) {
         .replaceAll("'", '&#039;');
 }
 
-function updateSummary(items = getItems()) {
-    const summary = document.querySelector('#ttb-wand-summary');
-    if (!summary) return;
-
+function updateCount(items = getItems()) {
+    const target = document.querySelector('#ttb-wand-count');
+    if (!target) return;
     const hidden = hiddenSet();
-    const hiddenCount = items.filter((item) => hidden.has(item.key)).length;
-    summary.textContent = items.length
-        ? `${items.length} 项 · 隐藏 ${hiddenCount} 项`
-        : '未找到菜单项';
+    const hiddenCount = items.filter(item => hidden.has(item.key)).length;
+    target.textContent = items.length ? `${items.length} 项 · 隐藏 ${hiddenCount}` : '未扫描到';
+}
+
+function ensureModal() {
+    let modal = document.querySelector('#ttb-wand-modal');
+    if (modal) return modal;
+
+    document.body.insertAdjacentHTML('beforeend', `
+        <div id="ttb-wand-modal" class="ttb-modal" hidden>
+            <div class="ttb-modal-backdrop" data-ttb-close="1"></div>
+            <div class="ttb-modal-panel" role="dialog" aria-modal="true" aria-label="魔法棒管理">
+                <div class="ttb-modal-header">
+                    <div>
+                        <div class="ttb-modal-title">魔法棒管理</div>
+                        <div id="ttb-modal-count" class="ttb-modal-subtitle"></div>
+                    </div>
+                    <button class="ttb-icon-button" id="ttb-modal-close" type="button" aria-label="关闭">×</button>
+                </div>
+
+                <div class="ttb-modal-actions">
+                    <button id="ttb-wand-rescan" class="ttb-action-button" type="button">↻ 重新扫描</button>
+                    <button id="ttb-wand-show-all" class="ttb-action-button" type="button">全部显示</button>
+                </div>
+
+                <div id="ttb-wand-empty" class="ttb-empty">还没有读取到魔法棒菜单。</div>
+                <div id="ttb-wand-list" class="ttb-wand-list"></div>
+            </div>
+        </div>
+    `);
+
+    modal = document.querySelector('#ttb-wand-modal');
+
+    document.querySelector('#ttb-modal-close')?.addEventListener('click', closeModal);
+    modal.querySelector('[data-ttb-close="1"]')?.addEventListener('click', closeModal);
+
+    document.querySelector('#ttb-wand-rescan')?.addEventListener('click', () => {
+        observeMenu();
+        applyHiddenState();
+        renderList();
+    });
+
+    document.querySelector('#ttb-wand-show-all')?.addEventListener('click', () => {
+        const settings = getSettings();
+        settings.wandManager.hiddenKeys = [];
+        saveSettings();
+        applyHiddenState();
+        renderList();
+    });
+
+    return modal;
+}
+
+function openModal() {
+    const modal = ensureModal();
+    modal.hidden = false;
+    document.body.classList.add('ttb-modal-open');
+    renderList();
+}
+
+function closeModal() {
+    const modal = document.querySelector('#ttb-wand-modal');
+    if (modal) modal.hidden = true;
+    document.body.classList.remove('ttb-modal-open');
 }
 
 function renderList() {
     const list = document.querySelector('#ttb-wand-list');
     const empty = document.querySelector('#ttb-wand-empty');
+    const modalCount = document.querySelector('#ttb-modal-count');
     if (!list || !empty) return;
 
     const items = getItems();
     const hidden = hiddenSet();
-    updateSummary(items);
-    empty.style.display = items.length ? 'none' : '';
+    updateCount(items);
 
-    // 先在内存里完整构建，再一次性替换。
-    // 旧版先清空列表再逐条插入，移动端会因内容高度瞬间归零而把滚动位置夹到顶部。
+    const hiddenCount = items.filter(item => hidden.has(item.key)).length;
+    if (modalCount) {
+        modalCount.textContent = items.length ? `${items.length} 项 · 已隐藏 ${hiddenCount} 项` : '未找到菜单项';
+    }
+
+    empty.style.display = items.length ? 'none' : '';
     const fragment = document.createDocumentFragment();
 
     for (const item of items) {
@@ -278,70 +255,52 @@ function renderList() {
         `;
 
         const checkbox = row.querySelector('.ttb-wand-toggle');
-        checkbox.addEventListener('change', () => {
-            setVisible(item.key, checkbox.checked);
+        checkbox?.addEventListener('change', () => {
+            const settings = getSettings();
+            const set = new Set(settings.wandManager.hiddenKeys);
+            if (checkbox.checked) set.delete(item.key);
+            else set.add(item.key);
+            settings.wandManager.hiddenKeys = [...set];
+            saveSettings();
+            applyHiddenState();
+            updateCount();
+            const count = document.querySelector('#ttb-modal-count');
+            if (count) {
+                const currentItems = getItems();
+                const currentHidden = hiddenSet();
+                const currentHiddenCount = currentItems.filter(x => currentHidden.has(x.key)).length;
+                count.textContent = `${currentItems.length} 项 · 已隐藏 ${currentHiddenCount} 项`;
+            }
         });
+
         fragment.appendChild(row);
     }
 
     list.replaceChildren(fragment);
 }
 
-function scheduleRefresh(delay = 90) {
+function scheduleRefresh(delay = 100) {
     clearTimeout(renderTimer);
     renderTimer = setTimeout(() => {
         applyHiddenState();
-        renderList();
+        updateCount();
+        const modal = document.querySelector('#ttb-wand-modal');
+        if (modal && !modal.hidden) renderList();
     }, delay);
-}
-
-function setVisible(key, visible) {
-    const settings = getSettings();
-    const set = new Set(settings.wandManager.hiddenKeys);
-
-    if (visible) set.delete(key);
-    else set.add(key);
-
-    settings.wandManager.hiddenKeys = [...set];
-    saveSettings();
-    applyHiddenState();
-
-    // 切换一个开关时不再重绘整个列表，避免移动端滚动位置跳回顶部。
-    updateSummary();
-}
-
-function showAll() {
-    getSettings().wandManager.hiddenKeys = [];
-    saveSettings();
-    applyHiddenState();
-
-    document.querySelectorAll('#ttb-wand-list .ttb-wand-toggle')
-        .forEach((checkbox) => { checkbox.checked = true; });
-    updateSummary();
 }
 
 function observeMenu() {
     const menu = getMenu();
-    if (!menu) {
-        observer?.disconnect();
-        observer = undefined;
-        observedMenu = undefined;
-        return false;
-    }
-
+    if (!menu) return false;
     if (menu === observedMenu && observer) return true;
 
     observer?.disconnect();
     observedMenu = menu;
     observer = new MutationObserver((mutations) => {
         if (applying) return;
-
-        const structuralChange = mutations.some((mutation) =>
-            mutation.type === 'childList' ||
-            (mutation.type === 'attributes' && mutation.attributeName !== 'class'),
-        );
-
-        if (structuralChange) scheduleRefresh();
+        if (mutations.some(m => m.type === 'childList' || m.type === 'attributes')) {
+            scheduleRefresh();
+        }
     });
 
     observer.observe(menu, {
@@ -354,37 +313,44 @@ function observeMenu() {
     return true;
 }
 
-function bindSettingsUi() {
-    document.querySelector('#ttb-wand-rescan')?.addEventListener('click', () => {
-        observeMenu();
-        scheduleRefresh(0);
-        if (globalThis.toastr) toastr.success('已重新扫描魔法棒菜单');
+function bindLauncher() {
+    const launcher = document.querySelector('#ttb-wand-launcher');
+    if (!launcher) return;
+
+    launcher.addEventListener('click', openModal);
+    launcher.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            openModal();
+        }
     });
 
-    document.querySelector('#ttb-wand-show-all')?.addEventListener('click', () => {
-        showAll();
-        if (globalThis.toastr) toastr.success('已恢复全部魔法棒入口');
-    });
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') closeModal();
+    }, { passive: true });
 }
 
 export async function initWandManager(stContext) {
     context = stContext;
     getSettings();
-    bindSettingsUi();
+    bindLauncher();
+    ensureModal();
 
-    // 酒馆自身会稍后创建 #extensionsMenu；这里做短时轮询，之后由 MutationObserver 接管。
     let attempts = 0;
     const timer = setInterval(() => {
         attempts += 1;
         if (observeMenu()) {
             clearInterval(timer);
-            scheduleRefresh(0);
+            applyHiddenState();
+            updateCount();
         } else if (attempts >= 40) {
             clearInterval(timer);
-            renderList();
+            updateCount([]);
         }
     }, 250);
 
-    // 如果菜单已经存在，不等第一轮 interval。
-    if (observeMenu()) scheduleRefresh(0);
+    if (observeMenu()) {
+        applyHiddenState();
+        updateCount();
+    }
 }
