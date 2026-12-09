@@ -1,8 +1,11 @@
-import { saveSettingsDebounced } from '../../../../script.js';
+import { getRequestHeaders, saveSettingsDebounced } from '../../../../script.js';
 import { extension_settings } from '../../../extensions.js';
 import { createMagicWandModule } from './modules/magic-wand.js';
 
 const EXTENSION_KEY = 'tavern_toolbox';
+const EXTENSION_FOLDER = 'Tavern-Toolbox';
+const UPDATE_CHECK_KEY = 'tavern_toolbox_last_update_check';
+const UPDATE_CHECK_COOLDOWN = 60_000;
 
 const DEFAULT_SETTINGS = {
     modules: {
@@ -43,6 +46,43 @@ function ensureSettings() {
     };
 
     return extension_settings[EXTENSION_KEY];
+}
+
+async function updateToolbox() {
+    const lastCheck = Number(sessionStorage.getItem(UPDATE_CHECK_KEY) || 0);
+
+    if (Date.now() - lastCheck < UPDATE_CHECK_COOLDOWN) {
+        return;
+    }
+
+    sessionStorage.setItem(UPDATE_CHECK_KEY, String(Date.now()));
+
+    try {
+        const response = await fetch('/api/extensions/update', {
+            method: 'POST',
+            headers: getRequestHeaders(),
+            body: JSON.stringify({
+                extensionName: EXTENSION_FOLDER,
+                global: false,
+            }),
+        });
+
+        if (!response.ok) {
+            console.warn('[酒馆工具箱] 自动更新检查失败：', response.status, await response.text());
+            return;
+        }
+
+        const data = await response.json();
+
+        if (data.isUpToDate) {
+            return;
+        }
+
+        toastr.info(`酒馆工具箱已更新到 ${data.shortCommitHash || '最新版'}，正在重新载入…`);
+        window.setTimeout(() => location.reload(), 600);
+    } catch (error) {
+        console.warn('[酒馆工具箱] 自动更新检查失败：', error);
+    }
 }
 
 function createSettingsPanel() {
@@ -147,4 +187,5 @@ jQuery(() => {
     });
 
     magicWand.init();
+    void updateToolbox();
 });
