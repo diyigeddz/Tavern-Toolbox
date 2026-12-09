@@ -107,10 +107,22 @@ function createSettingsPanel() {
                         <div class="tt-module-copy">
                             <strong>魔法棒整理</strong>
                         </div>
-                        <label class="tt-switch" title="启用魔法棒整理">
-                            <input id="tt_magic_wand_enabled" type="checkbox">
-                            <span class="tt-switch-track" aria-hidden="true"></span>
-                        </label>
+                        <div class="tt-module-actions">
+                            <label class="tt-switch" title="启用魔法棒整理">
+                                <input id="tt_magic_wand_enabled" type="checkbox">
+                                <span class="tt-switch-track" aria-hidden="true"></span>
+                            </label>
+                            <button
+                                id="tt_magic_wand_collapse"
+                                class="tt-module-collapse"
+                                type="button"
+                                title="展开或收起魔法棒整理"
+                                aria-expanded="true"
+                                aria-controls="tt_magic_wand_body"
+                            >
+                                <i class="fa-solid fa-circle-chevron-up" aria-hidden="true"></i>
+                            </button>
+                        </div>
                     </div>
                     <div id="tt_magic_wand_body" class="tt-module-body">
                         <div class="tt-list-heading">
