@@ -1,8 +1,7 @@
 import { initWandManager } from './modules/wand-manager.js';
-import { initQuickReload } from './modules/quick-reload.js';
 
 const EXTENSION_FOLDER = 'third-party/tavern-toolbox';
-const VERSION = '0.2.1';
+const VERSION = '0.2.2';
 
 async function waitForSettingsHost(timeoutMs = 12000) {
     const started = Date.now();
@@ -31,7 +30,6 @@ async function init() {
         }
 
         await initWandManager(context);
-        await initQuickReload(context);
         console.info(`[Tavern Toolbox] v${VERSION} loaded`);
         if (globalThis.toastr) toastr.success('Tavern Toolbox 已加载', 'Tavern Toolbox', { timeOut: 1600 });
     } catch (error) {
