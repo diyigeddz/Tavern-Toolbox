@@ -1,4 +1,4 @@
-const VERSION = '2.0.0';
+const VERSION = '2.1.0';
 const STORAGE_KEY = 'tavern-toolbox.hidden-wand-items.v2';
 const MENU_SELECTOR = '#extensionsMenu';
 const HOST_SELECTORS = ['#extensions_settings2', '#extensions_settings'];
