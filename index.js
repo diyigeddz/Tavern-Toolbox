@@ -51,12 +51,17 @@ function createSettingsPanel() {
     panel.className = 'extension_container';
     panel.innerHTML = `
         <div class="inline-drawer">
-            <div class="inline-drawer-toggle inline-drawer-header">
+            <div
+                class="tt-drawer-toggle inline-drawer-header"
+                role="button"
+                tabindex="0"
+                aria-expanded="true"
+                aria-controls="tt_toolbox_content"
+            >
                 <b>酒馆工具箱</b>
-                <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
+                <div class="inline-drawer-icon fa-solid fa-circle-chevron-up up" aria-hidden="true"></div>
             </div>
-            <div class="inline-drawer-content">
-                <p class="notes tt-intro">把零散的小功能收在一起，每个模块都能单独开关。</p>
+            <div id="tt_toolbox_content" class="inline-drawer-content">
                 <section class="tt-module-card" data-module="magic-wand">
                     <div class="tt-module-heading">
                         <div class="tt-module-copy">
@@ -86,6 +91,41 @@ function createSettingsPanel() {
     return panel;
 }
 
+function setupToolboxDrawer(panel) {
+    const header = panel.querySelector('.tt-drawer-toggle');
+    const content = panel.querySelector('#tt_toolbox_content');
+    const icon = panel.querySelector('.tt-drawer-toggle .inline-drawer-icon');
+
+    if (!header || !content || !icon) {
+        return;
+    }
+
+    const setExpanded = (expanded) => {
+        header.setAttribute('aria-expanded', String(expanded));
+        content.style.display = expanded ? '' : 'none';
+        icon.classList.toggle('up', expanded);
+        icon.classList.toggle('fa-circle-chevron-up', expanded);
+        icon.classList.toggle('down', !expanded);
+        icon.classList.toggle('fa-circle-chevron-down', !expanded);
+    };
+
+    const toggle = () => {
+        setExpanded(header.getAttribute('aria-expanded') !== 'true');
+    };
+
+    header.addEventListener('click', toggle);
+    header.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter' && event.key !== ' ') {
+            return;
+        }
+
+        event.preventDefault();
+        toggle();
+    });
+
+    setExpanded(true);
+}
+
 jQuery(() => {
     const settings = ensureSettings();
     const mount = document.querySelector('#extensions_settings');
@@ -98,6 +138,7 @@ jQuery(() => {
     document.querySelector('#tavern_toolbox_settings')?.remove();
     const panel = createSettingsPanel();
     mount.append(panel);
+    setupToolboxDrawer(panel);
 
     const magicWand = createMagicWandModule({
         settings: settings.modules.magicWand,
