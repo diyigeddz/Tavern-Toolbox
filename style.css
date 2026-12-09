@@ -3,8 +3,14 @@
     --tt-border: color-mix(in srgb, var(--SmartThemeBodyColor) 18%, transparent);
 }
 
-#tavern_toolbox_settings .tt-intro {
-    margin: 0 0 10px;
+#tavern_toolbox_settings .tt-drawer-toggle {
+    cursor: pointer;
+    user-select: none;
+}
+
+#tavern_toolbox_settings .tt-drawer-toggle:focus-visible {
+    outline: 2px solid var(--tt-accent);
+    outline-offset: 2px;
 }
 
 #tavern_toolbox_settings .tt-module-card {
