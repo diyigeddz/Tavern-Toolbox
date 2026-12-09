@@ -4,10 +4,10 @@
   "requires": [],
   "optional": [],
   "dependencies": [],
-  "js": "index.js",
-  "css": "style.css",
+  "js": "main-v030.js",
+  "css": "toolbox-v030.css",
   "author": "local",
-  "version": "0.2.4",
+  "version": "0.3.0",
   "auto_update": false,
   "minimum_client_version": "1.12.0"
 }
