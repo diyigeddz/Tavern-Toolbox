@@ -106,7 +106,6 @@ function createSettingsPanel() {
                     <div class="tt-module-heading">
                         <div class="tt-module-copy">
                             <strong>魔法棒整理</strong>
-                            <span class="notes">选择并隐藏魔法棒菜单里暂时用不到的项目。</span>
                         </div>
                         <label class="tt-switch" title="启用魔法棒整理">
                             <input id="tt_magic_wand_enabled" type="checkbox">
