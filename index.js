@@ -1,6 +1,5 @@
-const VERSION = '2.0.0';
+const VERSION = '2.0.1';
 const STORAGE_KEY = 'tavern-toolbox.hidden-wand-items.v2';
-const LEGACY_STORAGE_KEY = 'tavern-toolbox.hidden-wand-items.v1';
 const MENU_ID = 'extensionsMenu';
 const MANAGER_CONTAINER_ID = 'ttb_wand_manager_container';
 const MANAGER_BUTTON_ID = 'ttb_wand_manager';
@@ -23,18 +22,7 @@ function loadHiddenKeys() {
         }
     };
 
-    const current = read(STORAGE_KEY);
-    if (current.length) return new Set(current);
-
-    const legacy = read(LEGACY_STORAGE_KEY);
-    if (legacy.length) {
-        try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(legacy));
-        } catch {}
-        return new Set(legacy);
-    }
-
-    return new Set();
+    return new Set(read(STORAGE_KEY));
 }
 
 function saveHiddenKeys(set) {
@@ -328,7 +316,6 @@ function buildPopupContent() {
     };
 
     toolbar.append(
-        makeAction('重新扫描', render),
         makeAction('全部显示', () => {
             saveHiddenKeys(new Set());
             applyHiddenState();
