@@ -1,4 +1,4 @@
-const VERSION = '1.1.0';
+const VERSION = '1.1.1';
 const STORAGE_KEY = 'tavern-toolbox.hidden-wand-items.v1';
 const MENU_SELECTOR = '#extensionsMenu';
 const SETTINGS_HOST_SELECTORS = ['#extensions_settings2', '#extensions_settings'];
@@ -155,37 +155,6 @@ function forceStyle(element, styles) {
   }
 }
 
-function createButton(text) {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.textContent = text;
-  forceStyle(button, {
-    'display': 'inline-flex',
-    'align-items': 'center',
-    'justify-content': 'center',
-    'width': 'auto',
-    'min-width': 'max-content',
-    'max-width': 'none',
-    'height': 'auto',
-    'min-height': '34px',
-    'padding': '6px 10px',
-    'margin': '0',
-    'white-space': 'nowrap',
-    'word-break': 'keep-all',
-    'overflow-wrap': 'normal',
-    'writing-mode': 'horizontal-tb',
-    'line-height': '1.2',
-    'font': 'inherit',
-    'color': 'inherit',
-    'border': '1px solid rgba(128,128,128,.4)',
-    'border-radius': '8px',
-    'background': 'rgba(127,127,127,.08)',
-    'box-shadow': 'none',
-    'flex': '0 0 auto',
-  });
-  return button;
-}
-
 function buildUi() {
   const root = document.createElement('div');
   root.id = 'ttb-root';
@@ -251,13 +220,6 @@ function buildUi() {
   help.textContent = '只隐藏魔法棒菜单入口，不会停用或删除对应功能。';
   help.style.cssText = 'opacity:.66;font-size:.9em;line-height:1.35;margin-bottom:8px;';
 
-  const toolbar = document.createElement('div');
-  toolbar.style.cssText = 'display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;';
-  const rescan = createButton('↻ 重新扫描');
-  rescan.id = 'ttb-rescan';
-  const showAll = createButton('全部显示');
-  showAll.id = 'ttb-show-all';
-  toolbar.append(rescan, showAll);
 
   const empty = document.createElement('div');
   empty.id = 'ttb-empty';
@@ -268,7 +230,7 @@ function buildUi() {
   list.id = 'ttb-list';
   list.style.cssText = 'display:flex;flex-direction:column;gap:6px;';
 
-  content.append(help, toolbar, empty, list);
+  content.append(help, empty, list);
   feature.append(header, content);
   root.append(top, feature);
   return root;
@@ -301,25 +263,6 @@ function bindUi() {
     });
   }
 
-  const rescan = document.querySelector('#ttb-rescan');
-  if (rescan && rescan.dataset.ttbBound !== '1') {
-    rescan.dataset.ttbBound = '1';
-    rescan.addEventListener('click', () => {
-      observeMenu();
-      applyHiddenState();
-      renderList();
-    });
-  }
-
-  const showAll = document.querySelector('#ttb-show-all');
-  if (showAll && showAll.dataset.ttbBound !== '1') {
-    showAll.dataset.ttbBound = '1';
-    showAll.addEventListener('click', () => {
-      saveHiddenKeys(new Set());
-      applyHiddenState();
-      renderList();
-    });
-  }
 }
 
 function updateSummary() {
