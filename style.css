@@ -13,6 +13,10 @@
     outline-offset: 2px;
 }
 
+#tavern_toolbox_settings #tt_toolbox_content {
+    padding-bottom: 10px;
+}
+
 #tavern_toolbox_settings .tt-module-card {
     padding: 12px;
     border: 1px solid var(--tt-border);
