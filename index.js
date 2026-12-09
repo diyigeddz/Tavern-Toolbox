@@ -92,7 +92,7 @@ function createSettingsPanel() {
     panel.innerHTML = `
         <div class="inline-drawer">
             <div
-                class="tt-drawer-toggle inline-drawer-header"
+                class="tt-drawer-toggle inline-drawer-toggle inline-drawer-header"
                 role="button"
                 tabindex="0"
                 aria-expanded="true"
@@ -164,7 +164,10 @@ function setupToolboxDrawer(panel) {
         setExpanded(header.getAttribute('aria-expanded') !== 'true');
     };
 
-    header.addEventListener('click', toggle);
+    header.addEventListener('click', (event) => {
+        event.stopImmediatePropagation();
+        toggle();
+    });
     header.addEventListener('keydown', (event) => {
         if (event.key !== 'Enter' && event.key !== ' ') {
             return;
