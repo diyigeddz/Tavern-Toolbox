@@ -102,7 +102,7 @@ function setupToolboxDrawer(panel) {
 
     const setExpanded = (expanded) => {
         header.setAttribute('aria-expanded', String(expanded));
-        content.style.display = expanded ? '' : 'none';
+        content.style.display = expanded ? 'block' : 'none';
         icon.classList.toggle('up', expanded);
         icon.classList.toggle('fa-circle-chevron-up', expanded);
         icon.classList.toggle('down', !expanded);
