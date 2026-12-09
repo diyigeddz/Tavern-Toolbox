@@ -1,0 +1,109 @@
+import { saveSettingsDebounced } from '../../../../script.js';
+import { extension_settings } from '../../../extensions.js';
+import { createMagicWandModule } from './modules/magic-wand.js';
+
+const EXTENSION_KEY = 'tavern_toolbox';
+
+const DEFAULT_SETTINGS = {
+    modules: {
+        magicWand: {
+            enabled: true,
+            hiddenItems: [],
+            knownItems: {},
+        },
+    },
+};
+
+function isPlainObject(value) {
+    return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function ensureSettings() {
+    const current = isPlainObject(extension_settings[EXTENSION_KEY])
+        ? extension_settings[EXTENSION_KEY]
+        : {};
+    const modules = isPlainObject(current.modules) ? current.modules : {};
+    const magicWand = isPlainObject(modules.magicWand) ? modules.magicWand : {};
+
+    extension_settings[EXTENSION_KEY] = {
+        ...current,
+        modules: {
+            ...modules,
+            magicWand: {
+                ...DEFAULT_SETTINGS.modules.magicWand,
+                ...magicWand,
+                hiddenItems: Array.isArray(magicWand.hiddenItems)
+                    ? [...new Set(magicWand.hiddenItems.filter(item => typeof item === 'string'))]
+                    : [],
+                knownItems: isPlainObject(magicWand.knownItems)
+                    ? magicWand.knownItems
+                    : {},
+            },
+        },
+    };
+
+    return extension_settings[EXTENSION_KEY];
+}
+
+function createSettingsPanel() {
+    const panel = document.createElement('div');
+    panel.id = 'tavern_toolbox_settings';
+    panel.className = 'extension_container';
+    panel.innerHTML = `
+        <div class="inline-drawer">
+            <div class="inline-drawer-toggle inline-drawer-header">
+                <b>酒馆工具箱</b>
+                <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
+            </div>
+            <div class="inline-drawer-content">
+                <p class="notes tt-intro">把零散的小功能收在一起，每个模块都能单独开关。</p>
+                <section class="tt-module-card" data-module="magic-wand">
+                    <div class="tt-module-heading">
+                        <div class="tt-module-copy">
+                            <strong>魔法棒整理</strong>
+                            <span class="notes">选择并隐藏魔法棒菜单里暂时用不到的项目。</span>
+                        </div>
+                        <label class="tt-switch" title="启用魔法棒整理">
+                            <input id="tt_magic_wand_enabled" type="checkbox">
+                            <span class="tt-switch-track" aria-hidden="true"></span>
+                        </label>
+                    </div>
+                    <div id="tt_magic_wand_body" class="tt-module-body">
+                        <div class="tt-list-heading">
+                            <span id="tt_magic_wand_status" class="notes">正在读取魔法棒项目…</span>
+                            <button id="tt_magic_wand_refresh" class="menu_button" type="button">
+                                <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+                                <span>重新读取</span>
+                            </button>
+                        </div>
+                        <div id="tt_magic_wand_items" class="tt-item-list"></div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    `;
+
+    return panel;
+}
+
+jQuery(() => {
+    const settings = ensureSettings();
+    const mount = document.querySelector('#extensions_settings');
+
+    if (!mount) {
+        console.error('[酒馆工具箱] 找不到拓展设置区域，初始化已停止。');
+        return;
+    }
+
+    document.querySelector('#tavern_toolbox_settings')?.remove();
+    const panel = createSettingsPanel();
+    mount.append(panel);
+
+    const magicWand = createMagicWandModule({
+        settings: settings.modules.magicWand,
+        saveSettings: saveSettingsDebounced,
+        root: panel,
+    });
+
+    magicWand.init();
+});
