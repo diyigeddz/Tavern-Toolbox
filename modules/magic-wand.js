@@ -57,6 +57,8 @@ function getTopLevelItems(menu) {
 
 export function createMagicWandModule({ settings, saveSettings, root }) {
     const enabledInput = root.querySelector('#tt_magic_wand_enabled');
+    const collapseButton = root.querySelector('#tt_magic_wand_collapse');
+    const collapseIcon = collapseButton.querySelector('i');
     const body = root.querySelector('#tt_magic_wand_body');
     const list = root.querySelector('#tt_magic_wand_items');
     const status = root.querySelector('#tt_magic_wand_status');
@@ -230,10 +232,16 @@ export function createMagicWandModule({ settings, saveSettings, root }) {
         scanTimer = window.setTimeout(scan, 120);
     }
 
+    function setExpanded(expanded) {
+        body.hidden = !expanded;
+        collapseButton.setAttribute('aria-expanded', String(expanded));
+        collapseIcon.classList.toggle('fa-circle-chevron-up', expanded);
+        collapseIcon.classList.toggle('fa-circle-chevron-down', !expanded);
+    }
+
     function setEnabled(enabled) {
         settings.enabled = Boolean(enabled);
         enabledInput.checked = settings.enabled;
-        body.hidden = !settings.enabled;
         saveSettings();
         applyVisibility();
         describeState();
@@ -241,10 +249,14 @@ export function createMagicWandModule({ settings, saveSettings, root }) {
 
     function init() {
         enabledInput.checked = Boolean(settings.enabled);
-        body.hidden = !settings.enabled;
+        setExpanded(true);
 
         enabledInput.addEventListener('change', event => {
             setEnabled(event.currentTarget.checked);
+        });
+
+        collapseButton.addEventListener('click', () => {
+            setExpanded(collapseButton.getAttribute('aria-expanded') !== 'true');
         });
 
         refreshButton.addEventListener('click', () => {
