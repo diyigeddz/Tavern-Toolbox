@@ -4,8 +4,6 @@ import { createMagicWandModule } from './modules/magic-wand.js';
 
 const EXTENSION_KEY = 'tavern_toolbox';
 const EXTENSION_FOLDER = 'Tavern-Toolbox';
-const UPDATE_CHECK_KEY = 'tavern_toolbox_last_update_check';
-const UPDATE_CHECK_COOLDOWN = 60_000;
 
 const DEFAULT_SETTINGS = {
     modules: {
@@ -48,14 +46,10 @@ function ensureSettings() {
     return extension_settings[EXTENSION_KEY];
 }
 
-async function updateToolbox() {
-    const lastCheck = Number(sessionStorage.getItem(UPDATE_CHECK_KEY) || 0);
-
-    if (Date.now() - lastCheck < UPDATE_CHECK_COOLDOWN) {
-        return;
-    }
-
-    sessionStorage.setItem(UPDATE_CHECK_KEY, String(Date.now()));
+async function updateToolbox(button) {
+    const icon = button.querySelector('i');
+    button.disabled = true;
+    icon.classList.add('fa-spin');
 
     try {
         const response = await fetch('/api/extensions/update', {
@@ -68,21 +62,35 @@ async function updateToolbox() {
         });
 
         if (!response.ok) {
-            console.warn('[酒馆工具箱] 自动更新检查失败：', response.status, await response.text());
-            return;
+            const message = await response.text();
+            throw new Error(message || response.statusText);
         }
 
         const data = await response.json();
 
         if (data.isUpToDate) {
+            toastr.success('酒馆工具箱已经是最新版');
             return;
         }
 
-        toastr.info(`酒馆工具箱已更新到 ${data.shortCommitHash || '最新版'}，正在重新载入…`);
+        toastr.success(`已更新到 ${data.shortCommitHash || '最新版'}，正在重新载入…`, '酒馆工具箱更新完成');
         window.setTimeout(() => location.reload(), 600);
     } catch (error) {
-        console.warn('[酒馆工具箱] 自动更新检查失败：', error);
+        console.error('[酒馆工具箱] 手动更新失败：', error);
+        toastr.error(error.message || '请稍后重试', '酒馆工具箱更新失败');
+    } finally {
+        button.disabled = false;
+        icon.classList.remove('fa-spin');
     }
+}
+
+function setupToolboxUpdater(panel) {
+    const button = panel.querySelector('#tt_toolbox_update');
+
+    button.addEventListener('click', (event) => {
+        event.stopPropagation();
+        void updateToolbox(button);
+    });
 }
 
 function createSettingsPanel() {
@@ -99,7 +107,13 @@ function createSettingsPanel() {
                 aria-controls="tt_toolbox_content"
             >
                 <b>酒馆工具箱</b>
-                <div class="inline-drawer-icon fa-solid fa-circle-chevron-up up" aria-hidden="true"></div>
+                <div class="tt-drawer-actions">
+                    <button id="tt_toolbox_update" class="tt-update-button menu_button" type="button" title="更新酒馆工具箱">
+                        <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i>
+                        <span>更新</span>
+                    </button>
+                    <div class="inline-drawer-icon fa-solid fa-circle-chevron-up up" aria-hidden="true"></div>
+                </div>
             </div>
             <div id="tt_toolbox_content" class="inline-drawer-content">
                 <section class="tt-module-card" data-module="magic-wand">
@@ -169,7 +183,7 @@ function setupToolboxDrawer(panel) {
         toggle();
     });
     header.addEventListener('keydown', (event) => {
-        if (event.key !== 'Enter' && event.key !== ' ') {
+        if (event.target !== header || (event.key !== 'Enter' && event.key !== ' ')) {
             return;
         }
 
@@ -193,6 +207,7 @@ jQuery(() => {
     const panel = createSettingsPanel();
     mount.append(panel);
     setupToolboxDrawer(panel);
+    setupToolboxUpdater(panel);
 
     const magicWand = createMagicWandModule({
         settings: settings.modules.magicWand,
@@ -201,5 +216,4 @@ jQuery(() => {
     });
 
     magicWand.init();
-    void updateToolbox();
 });
