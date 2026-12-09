@@ -1,7 +1,7 @@
 import { initWandManager } from './modules/wand-manager.js';
 
 const EXTENSION_FOLDER = 'third-party/tavern-toolbox';
-const VERSION = '0.2.2';
+const VERSION = '0.2.3';
 
 async function waitForSettingsHost(timeoutMs = 12000) {
     const started = Date.now();
@@ -12,6 +12,26 @@ async function waitForSettingsHost(timeoutMs = 12000) {
         await new Promise((resolve) => setTimeout(resolve, 150));
     }
     return null;
+}
+
+function initFeatureFolds() {
+    document.querySelectorAll('#ttb-settings .ttb-feature').forEach((feature) => {
+        const toggle = feature.querySelector('.ttb-feature-toggle');
+        const content = feature.querySelector('.ttb-feature-content');
+        if (!toggle || !content) return;
+
+        // 每次加载都默认折叠，避免主题或浏览器恢复旧的展开状态。
+        feature.classList.remove('is-open');
+        content.hidden = true;
+        toggle.setAttribute('aria-expanded', 'false');
+
+        toggle.addEventListener('click', () => {
+            const open = !feature.classList.contains('is-open');
+            feature.classList.toggle('is-open', open);
+            content.hidden = !open;
+            toggle.setAttribute('aria-expanded', String(open));
+        });
+    });
 }
 
 async function init() {
@@ -29,6 +49,7 @@ async function init() {
             host.insertAdjacentHTML('beforeend', settingsHtml);
         }
 
+        initFeatureFolds();
         await initWandManager(context);
         console.info(`[Tavern Toolbox] v${VERSION} loaded`);
         if (globalThis.toastr) toastr.success('Tavern Toolbox 已加载', 'Tavern Toolbox', { timeOut: 1600 });
