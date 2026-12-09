@@ -1,0 +1,13 @@
+{
+  "display_name": "Tavern Toolbox",
+  "loading_order": 120,
+  "requires": [],
+  "optional": [],
+  "dependencies": [],
+  "js": "index.js",
+  "css": "style.css",
+  "author": "local",
+  "version": "0.2.1",
+  "auto_update": false,
+  "minimum_client_version": "1.12.0"
+}
