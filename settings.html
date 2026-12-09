@@ -5,27 +5,31 @@
             <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
         </div>
         <div class="inline-drawer-content">
-            <details class="ttb-feature">
-                <summary class="ttb-feature-summary">
+            <section class="ttb-feature">
+                <button class="ttb-feature-toggle" type="button" aria-expanded="false">
                     <span class="ttb-feature-title">魔法棒管理</span>
                     <span id="ttb-wand-summary" class="ttb-summary">等待扫描…</span>
-                </summary>
-                <div class="ttb-feature-content">
+                    <span class="ttb-feature-chevron" aria-hidden="true">▸</span>
+                </button>
+
+                <div class="ttb-feature-content" hidden>
                     <div class="ttb-help">只隐藏菜单入口，不会停用或删除对应功能。</div>
 
                     <div class="ttb-toolbar">
-                        <button id="ttb-wand-rescan" class="menu_button" type="button">
-                            <i class="fa-solid fa-rotate"></i>&nbsp;重新扫描
+                        <button id="ttb-wand-rescan" class="menu_button ttb-action-button" type="button">
+                            <i class="fa-solid fa-rotate"></i>
+                            <span>重新扫描</span>
                         </button>
-                        <button id="ttb-wand-show-all" class="menu_button" type="button">
-                            <i class="fa-solid fa-eye"></i>&nbsp;全部显示
+                        <button id="ttb-wand-show-all" class="menu_button ttb-action-button" type="button">
+                            <i class="fa-solid fa-eye"></i>
+                            <span>全部显示</span>
                         </button>
                     </div>
 
                     <div id="ttb-wand-empty" class="ttb-empty">还没有读取到魔法棒菜单。</div>
                     <div id="ttb-wand-list" class="ttb-wand-list"></div>
                 </div>
-            </details>
+            </section>
         </div>
     </div>
 </div>
