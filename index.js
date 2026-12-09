@@ -1,366 +1,413 @@
-const VERSION = '1.1.1';
-const STORAGE_KEY = 'tavern-toolbox.hidden-wand-items.v1';
-const MENU_SELECTOR = '#extensionsMenu';
-const SETTINGS_HOST_SELECTORS = ['#extensions_settings2', '#extensions_settings'];
+const VERSION = '2.0.0';
+const STORAGE_KEY = 'tavern-toolbox.hidden-wand-items.v2';
+const LEGACY_STORAGE_KEY = 'tavern-toolbox.hidden-wand-items.v1';
+const MENU_ID = 'extensionsMenu';
+const MANAGER_CONTAINER_ID = 'ttb_wand_manager_container';
+const MANAGER_BUTTON_ID = 'ttb_wand_manager';
+const HIDDEN_CLASS = 'ttb-wand-hidden-v2';
+const STYLE_ID = 'ttb-wand-style-v2';
 
-const runtime = {
-  previousDisplay: new WeakMap(),
-  observer: null,
-  observedMenu: null,
-  refreshTimer: null,
-};
+const context = SillyTavern.getContext();
 
-function safeText(value, fallback = '') {
-  const text = String(value ?? '').replace(/\s+/g, ' ').trim();
-  return text || fallback;
+function normalizeText(value) {
+    return String(value ?? '').replace(/\s+/g, ' ').trim();
 }
 
 function loadHiddenKeys() {
-  try {
-    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-    return new Set(Array.isArray(parsed) ? parsed.filter(v => typeof v === 'string') : []);
-  } catch {
+    const read = (key) => {
+        try {
+            const value = JSON.parse(localStorage.getItem(key) || '[]');
+            return Array.isArray(value) ? value.filter((item) => typeof item === 'string') : [];
+        } catch {
+            return [];
+        }
+    };
+
+    const current = read(STORAGE_KEY);
+    if (current.length) return new Set(current);
+
+    const legacy = read(LEGACY_STORAGE_KEY);
+    if (legacy.length) {
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(legacy));
+        } catch {}
+        return new Set(legacy);
+    }
+
     return new Set();
-  }
 }
 
-function saveHiddenKeys(keys) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify([...keys]));
-  } catch (error) {
-    console.warn('[Tavern Toolbox] Failed to save settings:', error);
-  }
+function saveHiddenKeys(set) {
+    try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify([...set]));
+    } catch (error) {
+        console.warn('[Tavern Toolbox] Failed to save hidden wand items:', error);
+    }
+}
+
+function ensureStyle() {
+    if (document.getElementById(STYLE_ID)) return;
+
+    const style = document.createElement('style');
+    style.id = STYLE_ID;
+    style.textContent = `
+        #${MENU_ID} > .${HIDDEN_CLASS} {
+            display: none !important;
+        }
+    `;
+    document.head.appendChild(style);
 }
 
 function humanizeId(id) {
-  const raw = safeText(id)
-    .replace(/^#/, '')
-    .replace(/_wand_container$/i, '')
-    .replace(/_container$/i, '')
-    .replace(/_wand$/i, '')
-    .replace(/^wand_?/i, '');
+    const raw = normalizeText(id)
+        .replace(/^#/, '')
+        .replace(/_wand_container$/i, '')
+        .replace(/_container$/i, '')
+        .replace(/_wand$/i, '')
+        .replace(/^wand_?/i, '');
 
-  const known = {
-    data_bank: '查看全局、角色或数据文件',
-    attach_file: '将文件或图像附加到当前聊天中',
-    sd: '触发 Stable Diffusion',
-    caption: '生成图片描述',
-    gallery: '展示图库',
-    tts: 'TTS 播放/暂停',
-    screen_share: '屏幕共享',
-    prompt_inspector: 'Prompt Inspector',
-    emulatorjs: 'EmulatorJS',
-    notebook: 'Notebook',
-    chess: 'Chess',
-    token_counter: 'Token 计数器',
-    dice: 'Dice',
-    objective: 'Objective',
-  };
+    const known = {
+        data_bank: '查看全局、角色或数据文件',
+        attach_file: '将文件或图像附加到当前聊天中',
+        sd: '触发 Stable Diffusion',
+        caption: '生成图片描述',
+        gallery: '展示图库',
+        tts: 'TTS 播放/暂停',
+        screen_share: '屏幕共享',
+        prompt_inspector: 'Prompt Inspector',
+        emulatorjs: 'EmulatorJS',
+        notebook: 'Notebook',
+        chess: 'Chess',
+        token_counter: 'Token 计数器',
+        dice: 'Dice',
+        objective: 'Objective',
+        translate: '翻译',
+    };
 
-  if (known[raw]) return known[raw];
-  if (!raw) return '';
-  return raw.replace(/[_-]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase()).trim();
+    if (known[raw]) return known[raw];
+    if (!raw) return '';
+
+    return raw
+        .replace(/[_-]+/g, ' ')
+        .replace(/\b\w/g, (char) => char.toUpperCase())
+        .trim();
 }
 
 function getLabel(element) {
-  const direct = [
-    element.getAttribute?.('aria-label'),
-    element.getAttribute?.('title'),
-    element.dataset?.name,
-    element.dataset?.label,
-  ];
-
-  for (const value of direct) {
-    const text = safeText(value);
-    if (text) return text;
-  }
-
-  const descendants = element.querySelectorAll?.('[aria-label], [title], button, .menu_button, .extensionsMenuExtensionButton, span, a') || [];
-  for (const child of descendants) {
-    const values = [
-      child.getAttribute?.('aria-label'),
-      child.getAttribute?.('title'),
-      child.dataset?.name,
-      child.dataset?.label,
-      child.innerText,
-      child.textContent,
+    const direct = [
+        element.getAttribute?.('aria-label'),
+        element.getAttribute?.('title'),
+        element.dataset?.name,
+        element.dataset?.label,
     ];
-    for (const value of values) {
-      const text = safeText(value);
-      if (text && !/^(fa-|fas |far |fab )/i.test(text)) return text;
-    }
-  }
 
-  const ownText = safeText(element.innerText || element.textContent);
-  if (ownText) return ownText;
-  return humanizeId(element.id) || '未命名菜单项';
+    for (const candidate of direct) {
+        const text = normalizeText(candidate);
+        if (text) return text;
+    }
+
+    const preferred = element.querySelector?.(
+        '.list-group-item, .extensionsMenuExtensionButton, button, [aria-label], [title], a'
+    );
+
+    if (preferred) {
+        const candidates = [
+            preferred.getAttribute?.('aria-label'),
+            preferred.getAttribute?.('title'),
+            preferred.innerText,
+            preferred.textContent,
+        ];
+
+        for (const candidate of candidates) {
+            const text = normalizeText(candidate);
+            if (text) return text;
+        }
+    }
+
+    const ownText = normalizeText(element.innerText || element.textContent);
+    if (ownText) return ownText;
+
+    return humanizeId(element.id) || '未命名菜单项';
 }
 
 function getKey(element, index) {
-  if (element.id) return `id:${element.id}`;
-  return `label:${getLabel(element)}|index:${index}`;
+    if (element.id) return `id:${element.id}`;
+
+    const dataKey = normalizeText(
+        element.dataset?.extensionId ||
+        element.dataset?.menuId ||
+        element.dataset?.name ||
+        element.dataset?.action
+    );
+
+    if (dataKey) return `data:${dataKey}`;
+
+    return `label:${getLabel(element)}|index:${index}`;
 }
 
 function getMenu() {
-  return document.querySelector(MENU_SELECTOR);
+    return document.getElementById(MENU_ID);
 }
 
 function getItems() {
-  const menu = getMenu();
-  if (!menu) return [];
-  return [...menu.children]
-    .filter(el => el instanceof HTMLElement)
-    .map((element, index) => ({
-      element,
-      key: getKey(element, index),
-      label: getLabel(element),
-      meta: element.id ? `#${element.id}` : '按菜单文字识别',
-    }));
-}
+    const menu = getMenu();
+    if (!menu) return [];
 
-function hideElement(element) {
-  if (element.dataset.ttbHidden === '1') return;
-  runtime.previousDisplay.set(element, {
-    value: element.style.getPropertyValue('display'),
-    priority: element.style.getPropertyPriority('display'),
-  });
-  element.style.setProperty('display', 'none', 'important');
-  element.dataset.ttbHidden = '1';
-}
+    const hidden = loadHiddenKeys();
 
-function showElement(element) {
-  if (element.dataset.ttbHidden !== '1') return;
-  const previous = runtime.previousDisplay.get(element);
-  if (previous?.value) {
-    element.style.setProperty('display', previous.value, previous.priority || '');
-  } else {
-    element.style.removeProperty('display');
-  }
-  delete element.dataset.ttbHidden;
-  runtime.previousDisplay.delete(element);
+    return [...menu.children]
+        .filter((element) => element instanceof HTMLElement)
+        .filter((element) => element.id !== MANAGER_CONTAINER_ID)
+        .map((element, index) => ({
+            element,
+            key: getKey(element, index),
+            label: getLabel(element),
+            meta: element.id ? `#${element.id}` : '按菜单文字识别',
+        }))
+        .filter((item) => {
+            const hasContent =
+                item.element.childElementCount > 0 ||
+                normalizeText(item.element.textContent).length > 0;
+            return hasContent || hidden.has(item.key);
+        });
 }
 
 function applyHiddenState() {
-  const hidden = loadHiddenKeys();
-  for (const item of getItems()) {
-    if (hidden.has(item.key)) hideElement(item.element);
-    else showElement(item.element);
-  }
-  updateSummary();
+    const hidden = loadHiddenKeys();
+
+    for (const item of getItems()) {
+        item.element.classList.toggle(HIDDEN_CLASS, hidden.has(item.key));
+    }
 }
 
-function forceStyle(element, styles) {
-  for (const [property, value] of Object.entries(styles)) {
+function createManagerEntry() {
+    const menu = getMenu();
+    if (!menu || document.getElementById(MANAGER_CONTAINER_ID)) return false;
+
+    const container = document.createElement('div');
+    container.id = MANAGER_CONTAINER_ID;
+    container.className = 'extension_container';
+
+    const button = document.createElement('div');
+    button.id = MANAGER_BUTTON_ID;
+    button.className = 'list-group-item flex-container flexGap5';
+    button.title = '管理魔法棒菜单';
+
+    const icon = document.createElement('div');
+    icon.className = 'fa-solid fa-sliders extensionsMenuExtensionButton';
+
+    const text = document.createTextNode('魔法棒管理');
+
+    button.append(icon, text);
+    container.appendChild(button);
+    menu.prepend(container);
+
+    button.addEventListener('click', () => {
+        void openManagerPopup();
+    });
+
+    return true;
+}
+
+function setImportantStyle(element, property, value) {
     element.style.setProperty(property, value, 'important');
-  }
 }
 
-function buildUi() {
-  const root = document.createElement('div');
-  root.id = 'ttb-root';
-  root.style.cssText = 'margin:8px 0;';
+function makeAction(text, onClick) {
+    const button = document.createElement('div');
+    button.setAttribute('role', 'button');
+    button.tabIndex = 0;
+    button.textContent = text;
 
-  const top = document.createElement('div');
-  top.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 2px 8px;';
-  const title = document.createElement('strong');
-  title.textContent = 'Tavern Toolbox';
-  const version = document.createElement('span');
-  version.textContent = `v${VERSION}`;
-  version.style.cssText = 'opacity:.58;font-size:.9em;';
-  top.append(title, version);
+    setImportantStyle(button, 'display', 'inline-flex');
+    setImportantStyle(button, 'align-items', 'center');
+    setImportantStyle(button, 'justify-content', 'center');
+    setImportantStyle(button, 'width', 'auto');
+    setImportantStyle(button, 'min-width', 'max-content');
+    setImportantStyle(button, 'padding', '7px 11px');
+    setImportantStyle(button, 'border', '1px solid rgba(128,128,128,.4)');
+    setImportantStyle(button, 'border-radius', '8px');
+    setImportantStyle(button, 'background', 'rgba(127,127,127,.08)');
+    setImportantStyle(button, 'white-space', 'nowrap');
+    setImportantStyle(button, 'word-break', 'keep-all');
+    setImportantStyle(button, 'cursor', 'pointer');
 
-  const feature = document.createElement('div');
-  feature.style.cssText = 'border:1px solid rgba(128,128,128,.35);border-radius:10px;overflow:hidden;background:rgba(127,127,127,.04);';
-
-  const header = document.createElement('button');
-  header.type = 'button';
-  header.id = 'ttb-wand-toggle';
-  forceStyle(header, {
-    'display': 'flex',
-    'align-items': 'center',
-    'width': '100%',
-    'min-width': '0',
-    'max-width': 'none',
-    'min-height': '42px',
-    'padding': '8px 10px',
-    'margin': '0',
-    'gap': '8px',
-    'text-align': 'left',
-    'white-space': 'normal',
-    'font': 'inherit',
-    'color': 'inherit',
-    'border': '0',
-    'border-radius': '0',
-    'background': 'transparent',
-    'box-shadow': 'none',
-  });
-
-  const headerTitle = document.createElement('span');
-  headerTitle.textContent = '魔法棒管理';
-  headerTitle.style.cssText = 'flex:1 1 auto;min-width:0;font-weight:700;';
-
-  const summary = document.createElement('span');
-  summary.id = 'ttb-summary';
-  summary.textContent = '等待扫描';
-  summary.style.cssText = 'flex:0 1 auto;max-width:50%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.62;font-size:.86em;';
-
-  const arrow = document.createElement('span');
-  arrow.id = 'ttb-arrow';
-  arrow.textContent = '▸';
-  arrow.style.cssText = 'flex:0 0 auto;opacity:.65;';
-
-  header.append(headerTitle, summary, arrow);
-
-  const content = document.createElement('div');
-  content.id = 'ttb-content';
-  content.hidden = true;
-  content.style.cssText = 'padding:8px 10px 10px;border-top:1px solid rgba(128,128,128,.25);';
-
-  const help = document.createElement('div');
-  help.textContent = '只隐藏魔法棒菜单入口，不会停用或删除对应功能。';
-  help.style.cssText = 'opacity:.66;font-size:.9em;line-height:1.35;margin-bottom:8px;';
-
-
-  const empty = document.createElement('div');
-  empty.id = 'ttb-empty';
-  empty.textContent = '没有扫描到魔法棒菜单项。';
-  empty.style.cssText = 'display:none;padding:8px 2px;opacity:.62;';
-
-  const list = document.createElement('div');
-  list.id = 'ttb-list';
-  list.style.cssText = 'display:flex;flex-direction:column;gap:6px;';
-
-  content.append(help, empty, list);
-  feature.append(header, content);
-  root.append(top, feature);
-  return root;
-}
-
-function ensureUi() {
-  const host = SETTINGS_HOST_SELECTORS.map(s => document.querySelector(s)).find(Boolean);
-  if (!host) return false;
-
-  if (!document.querySelector('#ttb-root')) {
-    host.appendChild(buildUi());
-  }
-  bindUi();
-  updateSummary();
-  return true;
-}
-
-function bindUi() {
-  const header = document.querySelector('#ttb-wand-toggle');
-  if (header && header.dataset.ttbBound !== '1') {
-    header.dataset.ttbBound = '1';
-    header.addEventListener('click', () => {
-      const content = document.querySelector('#ttb-content');
-      const arrow = document.querySelector('#ttb-arrow');
-      if (!content || !arrow) return;
-      const open = content.hidden;
-      content.hidden = !open;
-      arrow.textContent = open ? '▾' : '▸';
-      if (open) renderList();
-    });
-  }
-
-}
-
-function updateSummary() {
-  const target = document.querySelector('#ttb-summary');
-  if (!target) return;
-  const items = getItems();
-  const hidden = loadHiddenKeys();
-  const hiddenCount = items.filter(item => hidden.has(item.key)).length;
-  target.textContent = items.length ? `${items.length} 项 · 隐藏 ${hiddenCount}` : '等待扫描';
-}
-
-function renderList() {
-  const list = document.querySelector('#ttb-list');
-  const empty = document.querySelector('#ttb-empty');
-  if (!list || !empty) return;
-
-  const items = getItems();
-  const hidden = loadHiddenKeys();
-  empty.style.display = items.length ? 'none' : 'block';
-
-  const fragment = document.createDocumentFragment();
-  for (const item of items) {
-    const row = document.createElement('label');
-    row.style.cssText = 'display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 10px;border:1px solid rgba(128,128,128,.3);border-radius:9px;background:rgba(127,127,127,.055);';
-
-    const checkbox = document.createElement('input');
-    checkbox.type = 'checkbox';
-    checkbox.checked = !hidden.has(item.key);
-    checkbox.style.cssText = 'flex:0 0 auto;';
-
-    const info = document.createElement('span');
-    info.style.cssText = 'min-width:0;flex:1 1 auto;';
-    const label = document.createElement('span');
-    label.textContent = item.label;
-    label.style.cssText = 'display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;';
-    const meta = document.createElement('span');
-    meta.textContent = item.meta;
-    meta.style.cssText = 'display:block;margin-top:2px;opacity:.52;font-size:.8em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
-    info.append(label, meta);
-    row.append(checkbox, info);
-
-    checkbox.addEventListener('change', () => {
-      const keys = loadHiddenKeys();
-      if (checkbox.checked) keys.delete(item.key);
-      else keys.add(item.key);
-      saveHiddenKeys(keys);
-      applyHiddenState();
-      updateSummary();
+    button.addEventListener('click', onClick);
+    button.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            onClick();
+        }
     });
 
-    fragment.appendChild(row);
-  }
-
-  list.replaceChildren(fragment);
-  updateSummary();
+    return button;
 }
 
-function scheduleRefresh() {
-  clearTimeout(runtime.refreshTimer);
-  runtime.refreshTimer = setTimeout(() => {
-    applyHiddenState();
-    const content = document.querySelector('#ttb-content');
-    if (content && !content.hidden) renderList();
-  }, 80);
+function buildPopupContent() {
+    const root = document.createElement('div');
+
+    const heading = document.createElement('div');
+    heading.textContent = `Tavern Toolbox v${VERSION}`;
+    heading.style.cssText = 'font-weight:700;font-size:1.08em;margin-bottom:4px;';
+
+    const subtitle = document.createElement('div');
+    subtitle.textContent = '魔法棒管理';
+    subtitle.style.cssText = 'opacity:.7;margin-bottom:10px;';
+
+    const toolbar = document.createElement('div');
+    toolbar.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;';
+
+    const count = document.createElement('div');
+    count.style.cssText = 'opacity:.65;font-size:.9em;margin-bottom:10px;';
+
+    const list = document.createElement('div');
+    list.style.cssText = 'display:flex;flex-direction:column;gap:6px;';
+
+    const render = () => {
+        const items = getItems();
+        const hidden = loadHiddenKeys();
+        const hiddenCount = items.filter((item) => hidden.has(item.key)).length;
+
+        count.textContent = items.length
+            ? `${items.length} 项 · 已隐藏 ${hiddenCount} 项`
+            : '没有扫描到可管理的魔法棒菜单项';
+
+        const fragment = document.createDocumentFragment();
+
+        for (const item of items) {
+            const row = document.createElement('label');
+            row.style.cssText = [
+                'display:flex',
+                'align-items:center',
+                'gap:10px',
+                'min-height:44px',
+                'padding:8px 10px',
+                'border:1px solid rgba(128,128,128,.3)',
+                'border-radius:9px',
+                'background:rgba(127,127,127,.055)',
+            ].join(';');
+
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.checked = !hidden.has(item.key);
+            checkbox.style.cssText = 'flex:0 0 auto;';
+
+            const info = document.createElement('span');
+            info.style.cssText = 'min-width:0;flex:1 1 auto;';
+
+            const label = document.createElement('span');
+            label.textContent = item.label || '未命名菜单项';
+            label.style.cssText = 'display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;';
+
+            const meta = document.createElement('span');
+            meta.textContent = item.meta || '';
+            meta.style.cssText = 'display:block;margin-top:2px;opacity:.5;font-size:.8em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+
+            info.append(label, meta);
+            row.append(checkbox, info);
+
+            checkbox.addEventListener('change', () => {
+                const next = loadHiddenKeys();
+
+                if (checkbox.checked) next.delete(item.key);
+                else next.add(item.key);
+
+                saveHiddenKeys(next);
+                applyHiddenState();
+
+                const refreshedItems = getItems();
+                const refreshedHidden = loadHiddenKeys();
+                const refreshedCount = refreshedItems.filter((entry) => refreshedHidden.has(entry.key)).length;
+                count.textContent = `${refreshedItems.length} 项 · 已隐藏 ${refreshedCount} 项`;
+            });
+
+            fragment.appendChild(row);
+        }
+
+        list.replaceChildren(fragment);
+    };
+
+    toolbar.append(
+        makeAction('重新扫描', render),
+        makeAction('全部显示', () => {
+            saveHiddenKeys(new Set());
+            applyHiddenState();
+            render();
+        }),
+    );
+
+    root.append(heading, subtitle, toolbar, count, list);
+    render();
+
+    return root;
 }
 
-function observeMenu() {
-  const menu = getMenu();
-  if (!menu) return false;
-  if (runtime.observedMenu === menu && runtime.observer) return true;
+async function openManagerPopup() {
+    try {
+        applyHiddenState();
 
-  runtime.observer?.disconnect();
-  runtime.observedMenu = menu;
-  runtime.observer = new MutationObserver(() => scheduleRefresh());
-  runtime.observer.observe(menu, { childList: true });
-  return true;
+        const content = buildPopupContent();
+        const popup = new context.Popup(
+            content,
+            context.POPUP_TYPE.TEXT,
+            '',
+            {
+                okButton: '关闭',
+                wide: true,
+                large: true,
+                customButtons: [],
+                allowVerticalScrolling: true,
+            },
+        );
+
+        await popup.show();
+    } catch (error) {
+        console.error('[Tavern Toolbox] Failed to open manager popup:', error);
+        if (globalThis.toastr) {
+            toastr.error('魔法棒管理窗口打开失败，请查看控制台');
+        }
+    }
 }
 
 function boot() {
-  ensureUi();
-  observeMenu();
-  applyHiddenState();
+    ensureStyle();
 
-  let attempts = 0;
-  const timer = setInterval(() => {
-    attempts += 1;
-    ensureUi();
-    observeMenu();
-    applyHiddenState();
-    if (document.querySelector('#ttb-root') && getMenu()) clearInterval(timer);
-    if (attempts >= 60) clearInterval(timer);
-  }, 250);
+    let attempts = 0;
+    const timer = setInterval(() => {
+        attempts += 1;
 
-  console.info(`[Tavern Toolbox] v${VERSION} loaded`);
+        const menu = getMenu();
+        if (menu) {
+            createManagerEntry();
+            applyHiddenState();
+        }
+
+        if (menu && document.getElementById(MANAGER_CONTAINER_ID)) {
+            clearInterval(timer);
+        } else if (attempts >= 80) {
+            clearInterval(timer);
+            console.warn('[Tavern Toolbox] extensionsMenu was not found.');
+        }
+    }, 250);
+
+    const observer = new MutationObserver(() => {
+        const menu = getMenu();
+        if (!menu) return;
+
+        createManagerEntry();
+        applyHiddenState();
+    });
+
+    observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+    });
+
+    console.info(`[Tavern Toolbox] v${VERSION} loaded`);
 }
 
 if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', boot, { once: true });
+    document.addEventListener('DOMContentLoaded', boot, { once: true });
 } else {
-  boot();
+    boot();
 }
