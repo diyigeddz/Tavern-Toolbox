@@ -13,6 +13,22 @@
     outline-offset: 2px;
 }
 
+#tavern_toolbox_settings .tt-drawer-actions {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+}
+
+#tavern_toolbox_settings .tt-update-button {
+    width: auto;
+    min-width: max-content;
+    margin: 0;
+    padding: 3px 8px;
+    gap: 5px;
+}
+
 #tavern_toolbox_settings #tt_toolbox_content {
     padding-bottom: 10px;
 }
