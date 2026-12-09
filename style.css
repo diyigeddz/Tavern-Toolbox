@@ -1,0 +1,156 @@
+/* Tavern Toolbox v0.2.1 */
+.ttb-settings .ttb-version {
+    opacity: 0.55;
+    font-weight: 400;
+}
+
+/* 每个工具都是独立折叠模块，默认关闭。 */
+.ttb-feature {
+    margin: 7px 0;
+    border: 1px solid var(--SmartThemeBorderColor, rgba(128, 128, 128, 0.28));
+    border-radius: 8px;
+    overflow: clip;
+    background: rgba(127, 127, 127, 0.035);
+}
+
+.ttb-feature-summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 38px;
+    padding: 7px 10px;
+    cursor: pointer;
+    user-select: none;
+    list-style: none;
+}
+
+.ttb-feature-summary::-webkit-details-marker {
+    display: none;
+}
+
+.ttb-feature-summary::after {
+    content: '▸';
+    flex: 0 0 auto;
+    opacity: 0.62;
+    font-size: 0.95em;
+}
+
+.ttb-feature[open] > .ttb-feature-summary::after {
+    content: '▾';
+}
+
+.ttb-feature[open] > .ttb-feature-summary {
+    border-bottom: 1px solid var(--SmartThemeBorderColor, rgba(128, 128, 128, 0.22));
+}
+
+.ttb-feature-title {
+    min-width: 0;
+    flex: 1 1 auto;
+    font-weight: 700;
+}
+
+.ttb-feature-content {
+    padding: 8px 10px 10px;
+}
+
+.ttb-help {
+    opacity: 0.65;
+    font-size: 0.9em;
+    line-height: 1.35;
+}
+
+.ttb-summary {
+    flex: 0 0 auto;
+    opacity: 0.65;
+    font-size: 0.86em;
+    white-space: nowrap;
+}
+
+.ttb-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 8px 0 10px;
+}
+
+.ttb-wand-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.ttb-wand-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 34px;
+    padding: 5px 8px;
+    border: 1px solid var(--SmartThemeBorderColor, rgba(128, 128, 128, 0.28));
+    border-radius: 7px;
+    background: rgba(127, 127, 127, 0.06);
+}
+
+.ttb-wand-row:hover {
+    background: rgba(127, 127, 127, 0.11);
+}
+
+.ttb-wand-toggle {
+    flex: 0 0 auto;
+}
+
+.ttb-wand-info {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.ttb-wand-label {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ttb-wand-meta {
+    display: block;
+    margin-top: 1px;
+    opacity: 0.48;
+    font-size: 0.78em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ttb-empty {
+    padding: 8px 2px;
+    opacity: 0.6;
+}
+
+/* 只由 Tavern Toolbox 添加，不碰原项目的 display 设置。 */
+#extensionsMenu > .ttb-wand-hidden {
+    display: none !important;
+}
+
+.ttb-option-row {
+    margin: 6px 0;
+}
+
+.ttb-primary-action {
+    min-width: 150px;
+}
+
+@media (max-width: 700px) {
+    .ttb-feature-summary {
+        min-height: 36px;
+        padding: 7px 8px;
+    }
+
+    .ttb-feature-content {
+        padding: 8px;
+    }
+
+    .ttb-summary {
+        max-width: 46%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+}
