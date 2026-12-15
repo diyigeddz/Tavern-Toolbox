@@ -164,6 +164,7 @@ export function createUpdateCenter({
 
     function stopMonitoring(entry) {
         if (!window.confirm('停止监测「' + entry.name + '」？工具箱不再提醒或批量更新它。酒馆自身的更新设置不受影响。')) return;
+        entry.moreOpen = false;
         monitor(entry, false);
         showChoices();
     }
@@ -212,12 +213,33 @@ export function createUpdateCenter({
 
     function renderRow(e) {
         const row = element('div', '', 'tt-update-row');
-        const title = element('strong', e.name);
+        const title = element('span', e.name, 'tt-update-name');
         const version = e.version ? 'v' + e.version.replace(/^v/i, '') : '';
         const stop = button('停止监测', () => stopMonitoring(e));
         stop.classList.add('tt-stop-watch');
         stop.setAttribute('aria-label', '停止监测 ' + e.name);
-        row.append(title, element('span', version + (e.global ? ' · 全局' : ''), 'notes'), stop);
+        const meta = element('span', [version, e.global ? '全局' : ''].filter(Boolean).join(' · '), 'tt-version');
+        const extra = element('div', '', 'tt-update-extra');
+        extra.hidden = !e.moreOpen;
+        const more = element('button', '•••', 'tt-more');
+        more.type = 'button';
+        more.title = '更多操作';
+        more.setAttribute('aria-label', e.name + ' 的更多操作');
+        more.setAttribute('aria-expanded', String(!extra.hidden));
+        more.addEventListener('click', () => {
+            e.moreOpen = extra.hidden;
+            extra.hidden = !e.moreOpen;
+            more.setAttribute('aria-expanded', String(e.moreOpen));
+            if (e.moreOpen) extra.scrollIntoView({ block: 'nearest' });
+        });
+        if (e.state === 'current') {
+            const dot = element('span', '', 'tt-current');
+            dot.title = '已是最新';
+            dot.setAttribute('role', 'img');
+            dot.setAttribute('aria-label', dot.title);
+            title.prepend(dot);
+        }
+        row.append(title, meta, more);
         const skip = ignored.get(e.key);
         const labels = {
             idle: '待检查', checking: '检查中…', current: '已是最新',
@@ -244,10 +266,14 @@ export function createUpdateCenter({
             link.rel = 'noreferrer noopener';
             actions.append(link);
         }
-        row.append(state, actions);
+        if (e.state === 'current') extra.append(state);
+        else row.append(state);
+        if (actions.childElementCount) row.append(actions);
+        extra.append(stop);
         if (e.nativeAuto) {
-            row.append(element('small', '作者已声明自动更新，酒馆升级时可能另行更新。', 'notes'));
+            extra.append(element('small', '作者已声明自动更新，酒馆升级时可能另行更新。', 'notes'));
         }
+        row.append(extra);
         return row;
     }
 
@@ -261,12 +287,15 @@ export function createUpdateCenter({
         }
         check.disabled = busy || !enabled.checked || !monitored.length;
         install.disabled = busy || !count;
+        install.hidden = !count;
         install.textContent = count ? '全部更新 (' + count + ')' : '全部更新';
         reload.hidden = !pendingReload;
         reload.disabled = busy;
         find('removed_reload').disabled = busy;
         const failed = monitored.filter(e => e.state === 'error').length;
-        const summary = '已监测 ' + monitored.length + ' 个' + (failed ? ' · ' + failed + ' 个失败' : '');
+        const current = monitored.filter(e => e.state === 'current').length;
+        const summary = '已监测 ' + monitored.length + ' 项' +
+            (failed ? ' · ' + failed + ' 项失败' : current === monitored.length ? ' · 均为最新' : '');
         status.textContent = !enabled.checked ? '监测已关闭，已保留选择' :
             progress || (monitored.length ? summary : '请在下方勾选要监测的拓展');
         const y = rows.scrollTop;

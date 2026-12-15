@@ -15,6 +15,20 @@ function button(text, cls, label) {
     return b;
 }
 
+// Fixed paths only. Extension labels are always assigned as text.
+const symbols = {
+    grip: '<path stroke-width="3" d="M9 6h.1M15 6h.1M9 12h.1M15 12h.1M9 18h.1M15 18h.1"/>',
+    pin: '<path d="M15 3l6 6-3.5 1.5-4 4L13 19l-8-8 4.5-.5 4-4z"/><path d="M9 15l-6 6"/>',
+    eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    hidden: '<path d="M3 3l18 18M10 5.2a11 11 0 0 1 2-.2c6.5 0 10 7 10 7s-.7 1.5-2.4 3.3M6 6.8C3.4 8.8 2 12 2 12s3.5 7 10 7c1.9 0 3.6-.6 5-1.5M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+    lock: '<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
+};
+function symbol(node, key, title) {
+    node.title = title;
+    node.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + symbols[key] + '</svg>';
+    return node;
+}
+
 function titleOf(header) {
     const copy = (header.querySelector('b, strong, .inline-drawer-title') || header).cloneNode(true);
     copy.querySelectorAll('button, input, select, svg, i, a.notes-link, .inline-drawer-icon, [aria-hidden="true"], .badge, .menu_button, .tt-update-badge')
@@ -97,6 +111,13 @@ export function createPageLayout({ root, settings, saveSettings }) {
     let order = [...keys(settings.order)], pinned = keys(settings.pinned), hidden = keys(settings.hidden);
     let timer, drag, moveKey, deferred = false;
     const normalHint = hint.textContent;
+    const help = find('help');
+    let showHelp = false;
+    help.addEventListener('click', () => {
+        showHelp = !showHelp;
+        help.setAttribute('aria-expanded', String(showHelp));
+        hint.hidden = !showHelp;
+    });
     enabled.checked = settings.enabled !== false;
     hidden.delete('toolbox');
     for (const key of hidden) pinned.delete(key);
@@ -174,13 +195,13 @@ export function createPageLayout({ root, settings, saveSettings }) {
             const kind = group(key);
             if (kind !== last) {
                 const title = {pinned:'已置顶',normal:'常规',hidden:'已隐藏'}[kind];
-                frag.append(el('small','tt-layout-section',title));
+                if (last || kind !== 'normal') frag.append(el('small','tt-layout-section',title));
                 last = kind;
             }
             const row = el('div','tt-layout-row');
             row.dataset.key = key;
             row.dataset.group = kind;
-            const grip = button('☰','tt-grip','移动 ' + label);
+            const grip = symbol(button('','tt-grip','移动 ' + label), 'grip', '长按拖动，轻点调整顺序');
             grip.disabled = !enabled.checked || !!search.value.trim();
             grip.setAttribute('aria-expanded',String(moveKey === key));
             grip.addEventListener('pointerdown', event => startDrag(event,row,grip));
@@ -204,8 +225,8 @@ export function createPageLayout({ root, settings, saveSettings }) {
                 setTimeout(()=>r.header.classList.remove('tt-layout-found'),1400);
             });
             row.append(grip,name);
-            const pin = button(pinned.has(key) ? '已置顶' : '置顶','tt-layout-choice',
-                (pinned.has(key) ? '取消置顶 ' : '置顶 ') + label);
+            const pin = symbol(button('', 'tt-layout-choice tt-pin', '置顶 ' + label),
+                'pin', pinned.has(key) ? '取消置顶' : '置顶');
             pin.disabled = !enabled.checked;
             pin.setAttribute('aria-pressed',String(pinned.has(key)));
             pin.addEventListener('click', () => {
@@ -214,11 +235,16 @@ export function createPageLayout({ root, settings, saveSettings }) {
                 update();
             });
             row.append(pin);
-            if (r.locked) row.append(el('small','tt-layout-lock','保留'));
-            else {
-                const hide = button(hidden.has(key)?'显示':'隐藏','tt-layout-choice',
-                    (hidden.has(key)?'恢复显示 ':'隐藏 ') + label);
-                hide.setAttribute('aria-pressed',String(hidden.has(key)));
+            if (r.locked) {
+                const lock = symbol(el('span', 'tt-layout-lock'), 'lock', '工具箱始终可见');
+                lock.setAttribute('role', 'img');
+                lock.setAttribute('aria-label', lock.title);
+                row.append(lock);
+            } else {
+                const hide = symbol(button('', 'tt-layout-choice tt-visibility',
+                    (hidden.has(key) ? '恢复显示 ' : '隐藏 ') + label),
+                    hidden.has(key) ? 'hidden' : 'eye', hidden.has(key) ? '恢复显示' : '隐藏');
+                hide.dataset.hidden = String(hidden.has(key));
                 hide.disabled = !enabled.checked;
                 hide.addEventListener('click', () => {
                     if (hidden.has(key)) hidden.delete(key);
@@ -305,6 +331,7 @@ export function createPageLayout({ root, settings, saveSettings }) {
             if (drag !== d || !grip.isConnected) return;
             d.active = true;
             row.classList.add('tt-moving');
+            hint.hidden = false;
             hint.textContent = '松手放到标线位置，在同组内排序。';
             tick();
         };
@@ -324,6 +351,7 @@ export function createPageLayout({ root, settings, saveSettings }) {
             row.classList.remove('tt-moving');
             d.target?.classList.remove('tt-before','tt-after');
             hint.textContent = normalHint;
+            hint.hidden = !showHelp;
             drag = null;
             if (d.active) {
                 // Suppress only the synthetic click following this specific drag.
@@ -382,7 +410,9 @@ export function createPageLayout({ root, settings, saveSettings }) {
     if (!host || !host.classList.contains('extensions_block') || columns.some(col=>col.parentElement!==host)) {
         enabled.disabled = true;
         hint.textContent = '当前主题的拓展布局无法识别，已保留原布局。';
-        search.hidden = reset.hidden = list.hidden = true;
+        search.parentElement.hidden = search.hidden = reset.hidden = list.hidden = true;
+        count.parentElement.hidden = help.hidden = true;
+        hint.hidden = false;
         for (const b of [toggle, arrow]) b.addEventListener('click', () => {
             body.hidden = !body.hidden;
             for (const control of [toggle, arrow]) control.setAttribute('aria-expanded', String(!body.hidden));

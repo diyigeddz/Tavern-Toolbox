@@ -82,7 +82,7 @@ export function createMagicWandModule({ settings, saveSettings, root }) {
     function describeState() {
         const hidden = hiddenSet();
         const activeHiddenCount = currentItems.filter(item => hidden.has(item.key)).length;
-        status.textContent = `已识别 ${currentItems.length} 项，当前隐藏 ${activeHiddenCount} 项`;
+        status.textContent = settings.enabled ? `共 ${currentItems.length} 项 · 隐藏 ${activeHiddenCount}` : '已暂停 · 保留隐藏设置';
     }
 
     function applyVisibility() {
@@ -107,6 +107,7 @@ export function createMagicWandModule({ settings, saveSettings, root }) {
     }
 
     function renderList() {
+        const scrollTop = list.scrollTop;
         list.replaceChildren();
 
         const currentKeys = new Set(currentItems.map(item => item.key));
@@ -160,13 +161,14 @@ export function createMagicWandModule({ settings, saveSettings, root }) {
             checkbox.checked = hidden.has(record.key);
             checkbox.dataset.itemKey = record.key;
 
-            const controlText = document.createElement('span');
-            controlText.textContent = '隐藏';
-
-            control.append(checkbox, controlText);
+            checkbox.setAttribute('aria-label', '隐藏 ' + record.label);
+            const mark = document.createElement('span');
+            mark.setAttribute('aria-hidden', 'true');
+            control.append(checkbox, mark);
             row.append(copy, control);
             list.append(row);
         }
+        list.scrollTop = scrollTop;
     }
 
     function observeMenu(menu) {

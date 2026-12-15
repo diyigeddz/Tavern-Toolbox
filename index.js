@@ -1,10 +1,10 @@
 import { getRequestHeaders, saveSettingsDebounced } from '../../../../script.js';
 import { extension_settings, extensionNames, extensionTypes } from '../../../extensions.js';
-import { createMagicWandModule } from './modules/magic-wand.js?v=022';
+import { createMagicWandModule } from './modules/magic-wand.js?v=041';
 import { isAdmin } from '../../../user.js';
-import { createUpdateCenter } from './modules/update-center.js?v=040';
+import { createUpdateCenter } from './modules/update-center.js?v=041';
 import { setupUninstall } from './modules/uninstall.js?v=040';
-import { createPageLayout } from './modules/page-layout.js?v=030';
+import { createPageLayout } from './modules/page-layout.js?v=041';
 
 const EXTENSION_KEY = 'tavern_toolbox';
 
@@ -91,11 +91,12 @@ function createSettingsPanel() {
                     </div>
                     <div id="tt_magic_wand_body" class="tt-module-body" hidden>
                         <div class="tt-list-heading">
-                            <span id="tt_magic_wand_status" class="notes">正在读取魔法棒项目…</span>
-                            <button id="tt_magic_wand_refresh" class="menu_button" type="button">
+                            <span id="tt_magic_wand_status" role="status">正在读取魔法棒项目…</span>
+                            <button id="tt_magic_wand_refresh" class="tt-text-action" type="button" title="重新读取魔法棒项目">
                                 <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
                                 <span>重新读取</span>
                             </button>
+                            <span class="tt-col-title">隐藏</span>
                         </div>
                         <div id="tt_magic_wand_items" class="tt-item-list"></div>
                     </div>
@@ -117,20 +118,26 @@ function createSettingsPanel() {
                         </div>
                     </div>
                     <div id="tt_layout_body" class="tt-module-body" hidden>
-                        <input type="search" class="text_pole" id="tt_layout_search" placeholder="搜索拓展设置，含已隐藏项" aria-label="搜索拓展设置">
-                        <div class="tt-list-heading">
-                            <span id="tt_layout_count" class="notes" role="status"></span>
-                            <div class="tt-layout-tools">
-                                <button type="button" id="tt_layout_reset" class="menu_button">恢复默认</button>
-                                <button type="button" id="tt_uninstall" class="menu_button" aria-haspopup="dialog">批量卸载</button>
-                            </div>
-                        </div>
+                        <label class="tt-search">
+                            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                            <input type="search" class="text_pole" id="tt_layout_search" placeholder="搜索拓展，含已隐藏项" aria-label="搜索拓展设置">
+                        </label>
                         <div id="tt_removed" hidden>
                             <span class="notes" role="status"></span>
                             <button type="button" id="tt_removed_reload" class="menu_button">刷新生效</button>
                         </div>
+                        <div class="tt-list-heading">
+                            <span id="tt_layout_count" role="status"></span>
+                            <span class="tt-col-title">置顶</span>
+                            <span class="tt-col-title">可见</span>
+                        </div>
                         <div id="tt_layout_list" class="tt-item-list"></div>
-                        <div id="tt_layout_hint" class="notes">点名称定位，长按左侧手柄拖动，轻点手柄可上下移。隐藏后拓展仍在运行。</div>
+                        <div class="tt-layout-tools">
+                            <button type="button" id="tt_layout_help" class="tt-text-action" aria-expanded="false" aria-controls="tt_layout_hint"><i class="fa-regular fa-circle-question" aria-hidden="true"></i>用法</button>
+                            <button type="button" id="tt_layout_reset" class="tt-text-action">恢复默认</button>
+                            <button type="button" id="tt_uninstall" class="tt-text-action" aria-haspopup="dialog">批量卸载</button>
+                        </div>
+                        <div id="tt_layout_hint" hidden>点名称定位。长按左侧手柄拖动，轻点可上移或下移。图钉置顶，眼睛切换显示。隐藏只收起设置入口，拓展照常运行。</div>
                     </div>
                 </section>
                 <section class="tt-module-card tt-updates" data-module="updates">
@@ -151,16 +158,19 @@ function createSettingsPanel() {
                         </div>
                     </div>
                     <div id="tt_updates_body" class="tt-module-body" hidden>
-                        <div class="tt-update-actions">
-                            <button type="button" class="menu_button" id="tt_check">检查更新</button>
+                        <div class="tt-update-actions tt-update-bar">
+                            <div id="tt_updates_status" role="status"></div>
+                            <button type="button" class="tt-text-action" id="tt_check"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i>检查更新</button>
                             <button type="button" class="menu_button" id="tt_install">全部更新</button>
                             <button type="button" class="menu_button" id="tt_reload" hidden>刷新生效</button>
                         </div>
-                        <div id="tt_updates_status" class="notes" role="status"></div>
                         <div id="tt_update_rows"></div>
                         <details id="tt_pick">
                             <summary>选择监测的拓展</summary>
-                            <input class="text_pole" type="search" id="tt_filter" aria-label="搜索已安装的拓展" placeholder="搜索名称或文件夹">
+                            <label class="tt-search">
+                                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                                <input class="text_pole" type="search" id="tt_filter" aria-label="搜索已安装的拓展" placeholder="搜索名称或文件夹">
+                            </label>
                             <div id="tt_choices"></div>
                         </details>
                     </div>
