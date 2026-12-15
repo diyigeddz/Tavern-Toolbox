@@ -75,10 +75,21 @@
 
 #tavern_toolbox_settings .tt-module-heading > button > strong {
     font-weight: 500 !important;
-    font-size: .96em;
+    font-size: 1em;
     text-align: start;
     line-height: 1.4;
     overflow-wrap: anywhere;
+}
+
+#tavern_toolbox_settings .tt-module-heading > button { position: relative; }
+#tavern_toolbox_settings .tt-module-heading > button[aria-expanded="true"]::before {
+    content: "";
+    position: absolute;
+    inset-inline-start: -8px;
+    width: 3px;
+    height: 1em;
+    background: var(--tt-accent);
+    border-radius: 3px;
 }
 
 #tavern_toolbox_settings .tt-module-heading,
@@ -142,9 +153,10 @@
     box-sizing: border-box;
     margin: 0 0 8px 3px;
     padding: 6px 6px 6px 10px;
-    background: color-mix(in srgb, var(--SmartThemeBodyColor) 3.5%, transparent);
+    color: var(--SmartThemeBodyColor, inherit);
+    background: color-mix(in srgb, var(--SmartThemeBlurTintColor) 40%, transparent);
     border-radius: 10px;
-    font-size: .89em;
+    font-size: .95em;
     line-height: 1.45;
     font-weight: 400;
 }
@@ -162,13 +174,14 @@
     font-size: .92em;
     color: inherit;
 }
-#tt_layout_count, #tt_magic_wand_status { flex: 1; opacity: .78; }
+#tt_layout_count, #tt_magic_wand_status { flex: 1; opacity: .92; }
 #tavern_toolbox_settings .tt-col-title {
     flex: 0 0 var(--tt-control);
     text-align: center;
-    opacity: .78;
+    opacity: .92;
 }
 #tavern_toolbox_settings .tt-text-action,
+#tavern_toolbox_settings .tt-check-one,
 #tavern_toolbox_settings .tt-more {
     display: inline-flex;
     align-items: center;
@@ -207,7 +220,7 @@
     cursor: pointer;
 }
 #tavern_toolbox_settings .tt-item-row + .tt-item-row { border-top: 1px solid var(--tt-hairline); }
-#tavern_toolbox_settings :is(.tt-item-row, .tt-layout-choice, .tt-text-action, .tt-more):active {
+#tavern_toolbox_settings :is(.tt-item-row, .tt-layout-choice, .tt-text-action, .tt-check-one, .tt-more):active {
     background: color-mix(in srgb, var(--tt-accent) 10%, transparent);
 }
 #tavern_toolbox_settings .tt-item-copy {
@@ -424,7 +437,7 @@
 #tavern_toolbox_settings #tt_updates_status {
     flex: 1 1 48%;
     font-size: .92em;
-    opacity: .8;
+    opacity: .92;
     overflow-wrap: anywhere;
 }
 #tavern_toolbox_settings .tt-update-bar { margin-bottom: 4px; }
@@ -442,12 +455,21 @@
 
 #tavern_toolbox_settings .tt-update-row {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto var(--tt-control);
+    grid-template-columns: minmax(0, 1fr) repeat(2, var(--tt-control));
     align-items: center;
-    gap: 0 5px;
+    gap: 0;
     overflow-wrap: anywhere;
     border-top: 1px solid var(--tt-hairline);
     padding: 2px 0;
+}
+#tavern_toolbox_settings .tt-update-info {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    min-width: 0;
+    gap: 2px 6px;
+    padding: 4px 3px 4px 0;
 }
 #tavern_toolbox_settings .tt-update-name {
     display: flex;
@@ -458,21 +480,39 @@
 }
 #tavern_toolbox_settings .tt-version {
     font-size: .88em;
-    opacity: .72;
-    max-width: 8em;
+    opacity: .86;
+    max-width: 100%;
     font-variant-numeric: tabular-nums;
 }
 #tavern_toolbox_settings .tt-current {
     flex: 0 0 7px;
     height: 7px;
     border-radius: 50%;
-    background: #67977c;
+    background: #458267;
 }
-#tavern_toolbox_settings .tt-more {
-    font: bold 12px/1 sans-serif;
-    letter-spacing: 1px;
-    opacity: .74;
-    min-height: 38px;
+#tavern_toolbox_settings :is(.tt-check-one, .tt-more) {
+    color: inherit;
+    width: var(--tt-control);
+    min-height: 40px;
+    padding: 0;
+    border-radius: 8px;
+    opacity: .9;
+}
+#tavern_toolbox_settings .tt-row-icon,
+#tavern_toolbox_settings .tt-row-icon svg {
+    display: block;
+    width: 18px;
+    height: 18px;
+    pointer-events: none;
+}
+#tavern_toolbox_settings .tt-check-one:disabled { cursor: default; opacity: .44; }
+#tavern_toolbox_settings .tt-check-one.tt-checked { color: #458267; opacity: 1; }
+#tavern_toolbox_settings .tt-check-one[aria-busy=true] { color: var(--tt-accent); opacity: 1; }
+@keyframes tt-spin-check { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: no-preference) {
+    #tavern_toolbox_settings .tt-check-one[aria-busy=true] .tt-row-icon {
+        animation: tt-spin-check .9s linear infinite;
+    }
 }
 #tavern_toolbox_settings .tt-update-row > :is(.tt-update-actions, .tt-update-state, .tt-update-extra) {
     grid-column: 1 / -1;
@@ -485,6 +525,8 @@
     align-items: center;
 }
 #tavern_toolbox_settings .tt-update-extra small { flex-basis: 100%; }
+#tavern_toolbox_settings .tt-update-extra .tt-checked-at { flex-basis: auto; opacity: .86; }
+#tavern_toolbox_settings .tt-update-extra .tt-update-state { flex-basis: 100%; }
 #tavern_toolbox_settings .tt-update-state { font-size: .92em; opacity: .8; }
 
 #tavern_toolbox_settings .tt-has-update,
@@ -644,12 +686,12 @@
     line-height: 1.4;
     padding-block: 5px;
 }
-#tt_layout_list .tt-layout-row[data-group="hidden"] .tt-layout-label { opacity: .72; }
+#tt_layout_list .tt-layout-label { color: inherit; opacity: 1; }
 #tt_layout_list :is(.tt-layout-choice, .tt-grip, .tt-layout-lock) {
     display: grid;
     place-items: center;
     border-radius: 8px;
-    opacity: .72;
+    opacity: .87;
 }
 #tt_layout_list svg { pointer-events: none; }
 #tt_layout_list .tt-layout-lock { opacity: .45; }
@@ -672,7 +714,7 @@
     user-select: none;
     -webkit-user-select: none;
     -webkit-touch-callout: none;
-    opacity: .55;
+    opacity: .68;
 }
 #tt_layout_list .tt-grip:disabled { touch-action: auto; cursor: default; }
 

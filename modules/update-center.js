@@ -78,6 +78,8 @@ export function createUpdateCenter({
     let candidateTimer;
     let loadedChoices = false;
     let timer;
+    // An early manual check should not accelerate startup checks for other entries.
+    const firstAutoAt = Date.now() + 10000;
     let background = false;
     let checkController;
     enabled.checked = settings.enabled !== false;
@@ -211,6 +213,14 @@ export function createUpdateCenter({
         return b;
     }
 
+    function rowIcon(path) {
+        const icon = element('span', '', 'tt-row-icon');
+        icon.setAttribute('aria-hidden', 'true');
+        // Static SVG keeps icon spacing independent of custom fonts.
+        icon.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + path + '</svg>';
+        return icon;
+    }
+
     function renderRow(e) {
         const row = element('div', '', 'tt-update-row');
         const title = element('span', e.name, 'tt-update-name');
@@ -221,7 +231,26 @@ export function createUpdateCenter({
         const meta = element('span', [version, e.global ? '全局' : ''].filter(Boolean).join(' · '), 'tt-version');
         const extra = element('div', '', 'tt-update-extra');
         extra.hidden = !e.moreOpen;
-        const more = element('button', '•••', 'tt-more');
+        const single = element('button', '', 'tt-check-one');
+        single.type = 'button';
+        single.title = '只检查「' + e.name + '」的更新';
+        single.setAttribute('aria-label', single.title);
+        single.disabled = busy || !enabled.checked;
+        single.setAttribute('aria-busy', String(e.state === 'checking'));
+        single.append(rowIcon('<path d="M20 5v6h-6M20 11a8.2 8.2 0 1 0-1.7 6.1"/>'));
+        single.addEventListener('click', () => void run([e], 'check'));
+        const left = (e.feedbackUntil || 0) - Date.now();
+        if (left > 0 && e.state === 'current') {
+            const original = single.children[0];
+            single.replaceChildren(rowIcon('<path d="M4 12l5 5L20 6"/>'));
+            single.classList.add('tt-checked');
+            setTimeout(() => {
+                single.classList.remove('tt-checked');
+                single.replaceChildren(original);
+            }, left);
+        }
+        const more = element('button', '', 'tt-more');
+        more.append(rowIcon('<path stroke-width="3.6" d="M4 12h.01M12 12h.01M20 12h.01"/>'));
         more.type = 'button';
         more.title = '更多操作';
         more.setAttribute('aria-label', e.name + ' 的更多操作');
@@ -239,7 +268,9 @@ export function createUpdateCenter({
             dot.setAttribute('aria-label', dot.title);
             title.prepend(dot);
         }
-        row.append(title, meta, more);
+        const info = element('div', '', 'tt-update-info');
+        info.append(title, meta);
+        row.append(info, single, more);
         const skip = ignored.get(e.key);
         const labels = {
             idle: '待检查', checking: '检查中…', current: '已是最新',
@@ -256,9 +287,6 @@ export function createUpdateCenter({
                 button('忽略本次', () => ignore(e)));
         }
         if (skip) actions.append(button('恢复提醒', () => restore(e)));
-        if (e.state === 'error' || e.state === 'idle') {
-            actions.append(button(e.state === 'error' ? '重新检查' : '检查', () => run([e], 'check')));
-        }
         if (e.link && ['available', 'ignored'].includes(e.state)) {
             const link = element('a', '查看改动');
             link.href = e.link;
@@ -267,7 +295,11 @@ export function createUpdateCenter({
             actions.append(link);
         }
         if (e.state === 'current') extra.append(state);
-        else row.append(state);
+        else if (e.state !== 'checking') row.append(state);
+        if (e.lastCheck) {
+            const time = element('small', '上次检查 ' + e.lastCheck, 'tt-checked-at');
+            extra.append(time);
+        }
         if (actions.childElementCount) row.append(actions);
         extra.append(stop);
         if (e.nativeAuto) {
@@ -365,14 +397,26 @@ export function createUpdateCenter({
                 if (!watched.has(entry.key) || entry.excluded) continue;
                 if (writing && (entry.state !== 'available' || ignored.has(entry.key))) continue;
                 checking = entry;
+                entry.feedbackUntil = 0;
                 entry.state = writing ? 'updating' : 'checking';
-                progress = (writing ? '正在更新 ' : '正在检查 ') + (index + 1) + '/' + targets.length + ' · ' + entry.name;
+                progress = (writing ? '正在更新 ' : '正在检查 ') +
+                    (targets.length > 1 ? (index + 1) + '/' + targets.length + ' · ' : '') + entry.name;
                 render();
                 try {
                     await readManifest(entry);
                     if (entry.excluded || !enabled.checked || !watched.has(entry.key)) continue;
                     if (writing) await apply(entry);
-                    else await inspect(entry, operation === 'ignore');
+                    else {
+                        await inspect(entry, operation === 'ignore');
+                        if (enabled.checked && watched.has(entry.key)) {
+                            if (!silent && targets.length === 1 && operation === 'check') {
+                                entry.feedbackUntil = Date.now() + 1600;
+                            }
+                            const now = new Date();
+                            entry.lastCheck = [now.getHours(), now.getMinutes(), now.getSeconds()]
+                                .map(n => String(n).padStart(2, '0')).join(':');
+                        }
+                    }
                 } catch (error) {
                     entry.state = 'error';
                     entry.error = error.message || '操作失败，请重试';
@@ -443,7 +487,7 @@ export function createUpdateCenter({
         clearTimeout(timer);
         const list = selected();
         if (!root.isConnected || !enabled.checked || !list.length || document.hidden) return;
-        const next = Math.min(...list.map(e => e.checked + INTERVAL));
+        const next = Math.max(firstAutoAt, Math.min(...list.map(e => e.checked + INTERVAL)));
         timer = setTimeout(autoCheck, Math.max(1200, next - Date.now()));
     }
 
@@ -489,7 +533,7 @@ export function createUpdateCenter({
     });
     showChoices();
     render();
-    if (enabled.checked && selected().length) timer = setTimeout(autoCheck, 10000);
+    schedule();
 
     // Serialize directory removal with every Git operation, including background checks.
     return {

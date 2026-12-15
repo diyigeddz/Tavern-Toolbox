@@ -2,7 +2,7 @@ import { getRequestHeaders, saveSettingsDebounced } from '../../../../script.js'
 import { extension_settings, extensionNames, extensionTypes } from '../../../extensions.js';
 import { createMagicWandModule } from './modules/magic-wand.js?v=041';
 import { isAdmin } from '../../../user.js';
-import { createUpdateCenter } from './modules/update-center.js?v=041';
+import { createUpdateCenter } from './modules/update-center.js?v=042';
 import { setupUninstall } from './modules/uninstall.js?v=040';
 import { createPageLayout } from './modules/page-layout.js?v=041';
 
@@ -160,7 +160,7 @@ function createSettingsPanel() {
                     <div id="tt_updates_body" class="tt-module-body" hidden>
                         <div class="tt-update-actions tt-update-bar">
                             <div id="tt_updates_status" role="status"></div>
-                            <button type="button" class="tt-text-action" id="tt_check"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i>检查更新</button>
+                            <button type="button" class="tt-text-action" id="tt_check"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i>检查全部</button>
                             <button type="button" class="menu_button" id="tt_install">全部更新</button>
                             <button type="button" class="menu_button" id="tt_reload" hidden>刷新生效</button>
                         </div>
