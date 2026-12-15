@@ -3,6 +3,7 @@ import { extension_settings, extensionNames, extensionTypes } from '../../../ext
 import { createMagicWandModule } from './modules/magic-wand.js?v=022';
 import { isAdmin } from '../../../user.js';
 import { createUpdateCenter } from './modules/update-center.js?v=021';
+import { createPageLayout } from './modules/page-layout.js?v=030';
 
 const EXTENSION_KEY = 'tavern_toolbox';
 
@@ -31,6 +32,7 @@ function ensureSettings() {
         ...current,
         modules: {
             ...modules,
+            pageLayout: isPlainObject(modules.pageLayout) ? modules.pageLayout : {},
             updates: isPlainObject(modules.updates) ? modules.updates : {},
             magicWand: {
                 ...DEFAULT_SETTINGS.modules.magicWand,
@@ -97,6 +99,32 @@ function createSettingsPanel() {
                         <div id="tt_magic_wand_items" class="tt-item-list"></div>
                     </div>
                 </section>
+                <section class="tt-module-card tt-layout" data-module="page-layout">
+                    <div class="tt-module-heading">
+                        <button type="button" id="tt_layout_toggle" aria-expanded="false" aria-controls="tt_layout_body">
+                            <strong>拓展页整理</strong>
+                        </button>
+                        <div class="tt-module-actions">
+                            <label class="tt-switch" title="启用拓展页整理">
+                                <input id="tt_layout_enabled" type="checkbox" aria-label="启用拓展页整理">
+                                <span class="tt-switch-track" aria-hidden="true"></span>
+                            </label>
+                            <button type="button" id="tt_layout_arrow" class="tt-module-collapse"
+                                aria-label="展开或收起拓展页整理" aria-expanded="false" aria-controls="tt_layout_body">
+                                <i class="fa-solid fa-circle-chevron-down" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div id="tt_layout_body" class="tt-module-body" hidden>
+                        <input type="search" class="text_pole" id="tt_layout_search" placeholder="搜索拓展设置，含已隐藏项" aria-label="搜索拓展设置">
+                        <div class="tt-list-heading">
+                            <span id="tt_layout_count" class="notes" role="status"></span>
+                            <button type="button" id="tt_layout_reset" class="menu_button">恢复默认</button>
+                        </div>
+                        <div id="tt_layout_list" class="tt-item-list"></div>
+                        <div id="tt_layout_hint" class="notes">点名称定位，长按左侧手柄拖动，轻点手柄可上下移。隐藏后拓展仍在运行。</div>
+                    </div>
+                </section>
                 <section class="tt-module-card tt-updates" data-module="updates">
                     <div class="tt-module-heading">
                         <button type="button" id="tt_updates_toggle" aria-expanded="false" aria-controls="tt_updates_body">
@@ -136,7 +164,7 @@ function createSettingsPanel() {
     return panel;
 }
 
-function setupToolboxDrawer(panel, magicWand) {
+function setupToolboxDrawer(panel, magicWand, layout) {
     const header = panel.querySelector('.tt-drawer-toggle');
     const trigger = panel.querySelector('.tt-drawer-actions');
     const content = panel.querySelector('#tt_toolbox_content');
@@ -148,7 +176,10 @@ function setupToolboxDrawer(panel, magicWand) {
 
     const setExpanded = (expanded) => {
         trigger.setAttribute('aria-expanded', String(expanded));
-        if (!expanded) magicWand.collapse();
+        if (!expanded) {
+            magicWand.collapse();
+            layout.collapse();
+        }
         content.style.display = expanded ? 'block' : 'none';
         icon.classList.toggle('up', expanded);
         icon.classList.toggle('fa-circle-chevron-up', expanded);
@@ -189,7 +220,12 @@ jQuery(() => {
     });
 
     magicWand.init();
-    const setExpanded = setupToolboxDrawer(panel, magicWand);
+    const layout = createPageLayout({
+        root: panel,
+        settings: settings.modules.pageLayout,
+        saveSettings: saveSettingsDebounced,
+    });
+    const setExpanded = setupToolboxDrawer(panel, magicWand, layout);
 
     createUpdateCenter({
         root: panel,
@@ -201,6 +237,7 @@ jQuery(() => {
         isAdmin,
         expandDrawer: () => {
             magicWand.collapse();
+            layout.collapse();
             setExpanded?.(true);
         },
     });

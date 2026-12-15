@@ -258,6 +258,7 @@
     display: none !important;
 }
 
+#tavern_toolbox_settings #tt_layout_toggle,
 #tavern_toolbox_settings #tt_magic_wand_toggle,
 #tavern_toolbox_settings #tt_updates_toggle {
     display: inline-flex;
@@ -408,3 +409,122 @@
     font-size: 0.8em;
     opacity: 0.78;
 }
+
+/* Keep every extension inside its original column for delegated events and selectors.
+   Only flatten layout boxes while there is a customization to display. */
+.tt-arranged.extensions_block {
+    display: flex !important;
+    flex-flow: row wrap !important;
+    align-items: flex-start;
+    row-gap: 0;
+}
+.tt-arranged > :is(#extensions_settings, #extensions_settings2),
+.tt-arranged .tt-layout-contents { display: contents !important; }
+.tt-arranged .tt-layout-entry {
+    order: var(--tt-entry-order) !important;
+    flex: 0 0 100% !important;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+.tt-arranged .extension_container.tt-layout-entry { display: block; }
+.tt-arranged .tt-layout-entry.tt-layout-folded,
+#tt_layout_footer[hidden] { display: none !important; }
+.tt-arranged > #tt_layout_footer ~ * { order: 300000 !important; }
+#tt_layout_footer {
+    order: 100000 !important;
+    flex: 0 0 100%;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 4px 0 7px;
+    padding: 4px 7px;
+    color: inherit;
+    background: transparent;
+    font: inherit;
+    border: 1px solid var(--SmartThemeBorderColor, currentColor);
+    border-radius: 10px;
+    min-height: 36px;
+    cursor: pointer;
+}
+.tt-layout-found {
+    outline: 2px solid var(--SmartThemeQuoteColor, currentColor) !important;
+    outline-offset: -2px;
+}
+#tavern_toolbox_settings .tt-layout { margin-top: 10px; }
+#tavern_toolbox_settings #tt_layout_body[hidden] { display: none !important; }
+#tt_layout_search { box-sizing: border-box; width: 100%; margin: 0 0 7px; }
+#tavern_toolbox_settings #tt_layout_reset {
+    flex: none;
+    margin: 0;
+    width: auto;
+    font-size: .9em;
+    padding: 4px 8px;
+}
+#tavern_toolbox_settings #tt_layout_list {
+    max-height: min(44vh, 410px);
+    max-height: min(44dvh, 410px);
+    overflow-anchor: none;
+    padding: 2px;
+    gap: 3px;
+}
+#tt_layout_list .tt-layout-section { opacity: .78; margin: 4px 1px; }
+#tt_layout_list .tt-layout-row {
+    display: grid;
+    grid-template-columns: 32px minmax(0,1fr) auto auto;
+    align-items: center;
+    gap: 4px;
+    flex: none;
+    border-bottom: 1px solid var(--tt-border);
+    padding: 3px 0;
+}
+#tt_layout_list button {
+    cursor: pointer;
+    color: inherit;
+    font: inherit;
+    border: 0;
+    background: transparent;
+    min-height: 36px;
+    min-width: 0;
+    margin: 0;
+    padding: 3px 5px;
+    touch-action: manipulation;
+}
+#tt_layout_list .tt-layout-label {
+    text-align: left;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    line-height: 1.4;
+    font-size: .93em;
+}
+#tt_layout_list .tt-layout-choice, #tt_layout_list .tt-layout-lock {
+    border-radius: 8px;
+    font-size: .85em;
+    text-align: center;
+    padding-inline: 6px;
+}
+#tt_layout_list .tt-layout-lock { opacity: .7; }
+#tt_layout_list .tt-layout-choice { border: 1px solid var(--tt-border); }
+#tt_layout_list .tt-layout-choice[aria-pressed=true] {
+    border-color: var(--tt-accent);
+    background: color-mix(in srgb, var(--tt-accent) 14%, transparent);
+}
+#tt_layout_list button:disabled, #tt_layout_reset:disabled { opacity: .45; cursor: default; }
+#tt_layout_list .tt-grip {
+    touch-action: none;
+    cursor: grab;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    opacity: .78;
+}
+#tt_layout_list .tt-grip:disabled { touch-action: auto; cursor: default; }
+#tt_layout_list .tt-moving { opacity: .6; }
+#tt_layout_list .tt-before { box-shadow: inset 0 2px var(--tt-accent); }
+#tt_layout_list .tt-after { box-shadow: inset 0 -2px var(--tt-accent); }
+#tt_layout_list .tt-layout-steps { grid-column: 2 / -1; display: flex; gap: 5px; }
+#tt_layout_hint { margin-top: 8px; font-size: .84em; line-height: 1.5; }
