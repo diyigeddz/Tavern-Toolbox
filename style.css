@@ -4,11 +4,15 @@
 }
 
 #tavern_toolbox_settings .tt-drawer-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
     cursor: pointer;
     user-select: none;
 }
 
-#tavern_toolbox_settings .tt-drawer-toggle:focus-visible {
+#tavern_toolbox_settings .tt-drawer-toggle button:focus-visible {
     outline: 2px solid var(--tt-accent);
     outline-offset: 2px;
 }
@@ -17,16 +21,27 @@
     display: inline-flex;
     flex: 0 0 auto;
     align-items: center;
-    gap: 8px;
-    margin-left: auto;
+    margin: 0 0 0 auto;
+    padding: 0;
+    color: inherit;
+    font: inherit;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
 }
 
-#tavern_toolbox_settings .tt-update-button {
-    width: auto;
-    min-width: max-content;
+#tavern_toolbox_settings #tt_updates_badge {
+    position: relative;
     margin: 0;
-    padding: 3px 8px;
-    gap: 5px;
+    border: 0;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+#tavern_toolbox_settings #tt_updates_badge::after {
+    content: "";
+    position: absolute;
+    inset: -7px;
 }
 
 #tavern_toolbox_settings #tt_toolbox_content {

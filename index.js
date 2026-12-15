@@ -2,7 +2,7 @@ import { getRequestHeaders, saveSettingsDebounced } from '../../../../script.js'
 import { extension_settings, extensionNames, extensionTypes } from '../../../extensions.js';
 import { createMagicWandModule } from './modules/magic-wand.js';
 import { isAdmin } from '../../../user.js';
-import { createUpdateCenter } from './modules/update-center.js';
+import { createUpdateCenter } from './modules/update-center.js?v=021';
 
 const EXTENSION_KEY = 'tavern_toolbox';
 
@@ -54,21 +54,14 @@ function createSettingsPanel() {
     panel.className = 'extension_container';
     panel.innerHTML = `
         <div class="inline-drawer">
-            <div
-                class="tt-drawer-toggle inline-drawer-toggle inline-drawer-header"
-                role="button"
-                tabindex="0"
-                aria-expanded="true"
-                aria-controls="tt_toolbox_content"
-            >
-                <b>酒馆工具箱 <span id="tt_updates_badge" class="tt-update-badge" hidden></span></b>
-                <div class="tt-drawer-actions">
-                    <button id="tt_toolbox_update" class="tt-update-button menu_button" type="button" title="打开拓展更新" aria-controls="tt_updates_body">
-                        <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i>
-                        <span>更新</span>
-                    </button>
-                    <div class="inline-drawer-icon fa-solid fa-circle-chevron-up up" aria-hidden="true"></div>
-                </div>
+            <div class="tt-drawer-toggle inline-drawer-toggle inline-drawer-header">
+                <b>酒馆工具箱</b>
+                <button type="button" id="tt_updates_badge" class="tt-update-badge" hidden
+                    title="打开拓展更新" aria-controls="tt_updates_body"></button>
+                <button type="button" class="tt-drawer-actions" aria-label="展开或收起酒馆工具箱"
+                    aria-expanded="true" aria-controls="tt_toolbox_content">
+                    <span class="inline-drawer-icon fa-solid fa-circle-chevron-up up" aria-hidden="true"></span>
+                </button>
             </div>
             <div id="tt_toolbox_content" class="inline-drawer-content">
                 <section class="tt-module-card" data-module="magic-wand">
@@ -145,15 +138,16 @@ function createSettingsPanel() {
 
 function setupToolboxDrawer(panel) {
     const header = panel.querySelector('.tt-drawer-toggle');
+    const trigger = panel.querySelector('.tt-drawer-actions');
     const content = panel.querySelector('#tt_toolbox_content');
     const icon = panel.querySelector('.tt-drawer-toggle .inline-drawer-icon');
 
-    if (!header || !content || !icon) {
+    if (!header || !trigger || !content || !icon) {
         return;
     }
 
     const setExpanded = (expanded) => {
-        header.setAttribute('aria-expanded', String(expanded));
+        trigger.setAttribute('aria-expanded', String(expanded));
         content.style.display = expanded ? 'block' : 'none';
         icon.classList.toggle('up', expanded);
         icon.classList.toggle('fa-circle-chevron-up', expanded);
@@ -162,19 +156,11 @@ function setupToolboxDrawer(panel) {
     };
 
     const toggle = () => {
-        setExpanded(header.getAttribute('aria-expanded') !== 'true');
+        setExpanded(trigger.getAttribute('aria-expanded') !== 'true');
     };
 
     header.addEventListener('click', (event) => {
         event.stopImmediatePropagation();
-        toggle();
-    });
-    header.addEventListener('keydown', (event) => {
-        if (event.target !== header || (event.key !== 'Enter' && event.key !== ' ')) {
-            return;
-        }
-
-        event.preventDefault();
         toggle();
     });
 

@@ -257,7 +257,7 @@ export function createUpdateCenter({
         for (const badge of [find('updates_badge'), find('updates_count')]) {
             badge.hidden = !count;
             badge.textContent = String(count);
-            badge.setAttribute('aria-label', count + ' 个拓展有更新');
+            badge.setAttribute('aria-label', count + ' 个拓展有更新' + (badge === find('updates_badge') ? '，打开拓展更新' : ''));
         }
         check.disabled = busy || !enabled.checked || !monitored.length;
         install.disabled = busy || !count;
@@ -422,7 +422,7 @@ export function createUpdateCenter({
         candidateTimer = setTimeout(autoCheck, 1000);
     }
 
-    find('toolbox_update').addEventListener('click', event => {
+    find('updates_badge').addEventListener('click', event => {
         event.stopPropagation();
         expandDrawer();
         setExpanded(true);
