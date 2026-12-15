@@ -252,11 +252,13 @@
     margin-top: 10px;
 }
 
+#tavern_toolbox_settings #tt_magic_wand_body[hidden],
 #tavern_toolbox_settings .tt-updates [hidden],
 #tavern_toolbox_settings .tt-update-badge[hidden] {
     display: none !important;
 }
 
+#tavern_toolbox_settings #tt_magic_wand_toggle,
 #tavern_toolbox_settings #tt_updates_toggle {
     display: inline-flex;
     align-items: center;

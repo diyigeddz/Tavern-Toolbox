@@ -58,6 +58,7 @@ function getTopLevelItems(menu) {
 export function createMagicWandModule({ settings, saveSettings, root }) {
     const enabledInput = root.querySelector('#tt_magic_wand_enabled');
     const collapseButton = root.querySelector('#tt_magic_wand_collapse');
+    const titleButton = root.querySelector('#tt_magic_wand_toggle');
     const collapseIcon = collapseButton.querySelector('i');
     const body = root.querySelector('#tt_magic_wand_body');
     const list = root.querySelector('#tt_magic_wand_items');
@@ -234,6 +235,7 @@ export function createMagicWandModule({ settings, saveSettings, root }) {
 
     function setExpanded(expanded) {
         body.hidden = !expanded;
+        titleButton.setAttribute('aria-expanded', String(expanded));
         collapseButton.setAttribute('aria-expanded', String(expanded));
         collapseIcon.classList.toggle('fa-circle-chevron-up', expanded);
         collapseIcon.classList.toggle('fa-circle-chevron-down', !expanded);
@@ -249,15 +251,15 @@ export function createMagicWandModule({ settings, saveSettings, root }) {
 
     function init() {
         enabledInput.checked = Boolean(settings.enabled);
-        setExpanded(true);
+        setExpanded(false);
 
         enabledInput.addEventListener('change', event => {
             setEnabled(event.currentTarget.checked);
         });
 
-        collapseButton.addEventListener('click', () => {
-            setExpanded(collapseButton.getAttribute('aria-expanded') !== 'true');
-        });
+        for (const button of [titleButton, collapseButton]) {
+            button.addEventListener('click', () => setExpanded(body.hidden));
+        }
 
         refreshButton.addEventListener('click', () => {
             scan();
@@ -289,5 +291,6 @@ export function createMagicWandModule({ settings, saveSettings, root }) {
     return {
         init,
         refresh: scan,
+        collapse: () => setExpanded(false),
     };
 }

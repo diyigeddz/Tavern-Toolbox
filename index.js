@@ -1,6 +1,6 @@
 import { getRequestHeaders, saveSettingsDebounced } from '../../../../script.js';
 import { extension_settings, extensionNames, extensionTypes } from '../../../extensions.js';
-import { createMagicWandModule } from './modules/magic-wand.js';
+import { createMagicWandModule } from './modules/magic-wand.js?v=022';
 import { isAdmin } from '../../../user.js';
 import { createUpdateCenter } from './modules/update-center.js?v=021';
 
@@ -66,9 +66,9 @@ function createSettingsPanel() {
             <div id="tt_toolbox_content" class="inline-drawer-content">
                 <section class="tt-module-card" data-module="magic-wand">
                     <div class="tt-module-heading">
-                        <div class="tt-module-copy">
+                        <button type="button" id="tt_magic_wand_toggle" aria-expanded="false" aria-controls="tt_magic_wand_body">
                             <strong>魔法棒整理</strong>
-                        </div>
+                        </button>
                         <div class="tt-module-actions">
                             <label class="tt-switch" title="启用魔法棒整理">
                                 <input id="tt_magic_wand_enabled" type="checkbox">
@@ -79,14 +79,14 @@ function createSettingsPanel() {
                                 class="tt-module-collapse"
                                 type="button"
                                 title="展开或收起魔法棒整理"
-                                aria-expanded="true"
+                                aria-expanded="false"
                                 aria-controls="tt_magic_wand_body"
                             >
-                                <i class="fa-solid fa-circle-chevron-up" aria-hidden="true"></i>
+                                <i class="fa-solid fa-circle-chevron-down" aria-hidden="true"></i>
                             </button>
                         </div>
                     </div>
-                    <div id="tt_magic_wand_body" class="tt-module-body">
+                    <div id="tt_magic_wand_body" class="tt-module-body" hidden>
                         <div class="tt-list-heading">
                             <span id="tt_magic_wand_status" class="notes">正在读取魔法棒项目…</span>
                             <button id="tt_magic_wand_refresh" class="menu_button" type="button">
@@ -136,7 +136,7 @@ function createSettingsPanel() {
     return panel;
 }
 
-function setupToolboxDrawer(panel) {
+function setupToolboxDrawer(panel, magicWand) {
     const header = panel.querySelector('.tt-drawer-toggle');
     const trigger = panel.querySelector('.tt-drawer-actions');
     const content = panel.querySelector('#tt_toolbox_content');
@@ -148,6 +148,7 @@ function setupToolboxDrawer(panel) {
 
     const setExpanded = (expanded) => {
         trigger.setAttribute('aria-expanded', String(expanded));
+        if (!expanded) magicWand.collapse();
         content.style.display = expanded ? 'block' : 'none';
         icon.classList.toggle('up', expanded);
         icon.classList.toggle('fa-circle-chevron-up', expanded);
@@ -180,7 +181,6 @@ jQuery(() => {
     document.querySelector('#tavern_toolbox_settings')?.remove();
     const panel = createSettingsPanel();
     mount.append(panel);
-    const setExpanded = setupToolboxDrawer(panel);
 
     const magicWand = createMagicWandModule({
         settings: settings.modules.magicWand,
@@ -189,6 +189,7 @@ jQuery(() => {
     });
 
     magicWand.init();
+    const setExpanded = setupToolboxDrawer(panel, magicWand);
 
     createUpdateCenter({
         root: panel,
@@ -198,6 +199,9 @@ jQuery(() => {
         extensionTypes,
         getRequestHeaders,
         isAdmin,
-        expandDrawer: () => setExpanded?.(true),
+        expandDrawer: () => {
+            magicWand.collapse();
+            setExpanded?.(true);
+        },
     });
 });
