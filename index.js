@@ -1,9 +1,10 @@
 import { getRequestHeaders, saveSettingsDebounced } from '../../../../script.js';
-import { extension_settings } from '../../../extensions.js';
+import { extension_settings, extensionNames, extensionTypes } from '../../../extensions.js';
 import { createMagicWandModule } from './modules/magic-wand.js';
+import { isAdmin } from '../../../user.js';
+import { createUpdateCenter } from './modules/update-center.js';
 
 const EXTENSION_KEY = 'tavern_toolbox';
-const EXTENSION_FOLDER = 'Tavern-Toolbox';
 
 const DEFAULT_SETTINGS = {
     modules: {
@@ -30,6 +31,7 @@ function ensureSettings() {
         ...current,
         modules: {
             ...modules,
+            updates: isPlainObject(modules.updates) ? modules.updates : {},
             magicWand: {
                 ...DEFAULT_SETTINGS.modules.magicWand,
                 ...magicWand,
@@ -46,53 +48,6 @@ function ensureSettings() {
     return extension_settings[EXTENSION_KEY];
 }
 
-async function updateToolbox(button) {
-    const icon = button.querySelector('i');
-    button.disabled = true;
-    icon.classList.add('fa-spin');
-
-    try {
-        const response = await fetch('/api/extensions/update', {
-            method: 'POST',
-            headers: getRequestHeaders(),
-            body: JSON.stringify({
-                extensionName: EXTENSION_FOLDER,
-                global: false,
-            }),
-        });
-
-        if (!response.ok) {
-            const message = await response.text();
-            throw new Error(message || response.statusText);
-        }
-
-        const data = await response.json();
-
-        if (data.isUpToDate) {
-            toastr.success('酒馆工具箱已经是最新版');
-            return;
-        }
-
-        toastr.success(`已更新到 ${data.shortCommitHash || '最新版'}，正在重新载入…`, '酒馆工具箱更新完成');
-        window.setTimeout(() => location.reload(), 600);
-    } catch (error) {
-        console.error('[酒馆工具箱] 手动更新失败：', error);
-        toastr.error(error.message || '请稍后重试', '酒馆工具箱更新失败');
-    } finally {
-        button.disabled = false;
-        icon.classList.remove('fa-spin');
-    }
-}
-
-function setupToolboxUpdater(panel) {
-    const button = panel.querySelector('#tt_toolbox_update');
-
-    button.addEventListener('click', (event) => {
-        event.stopPropagation();
-        void updateToolbox(button);
-    });
-}
-
 function createSettingsPanel() {
     const panel = document.createElement('div');
     panel.id = 'tavern_toolbox_settings';
@@ -106,9 +61,9 @@ function createSettingsPanel() {
                 aria-expanded="true"
                 aria-controls="tt_toolbox_content"
             >
-                <b>酒馆工具箱</b>
+                <b>酒馆工具箱 <span id="tt_updates_badge" class="tt-update-badge" hidden></span></b>
                 <div class="tt-drawer-actions">
-                    <button id="tt_toolbox_update" class="tt-update-button menu_button" type="button" title="更新酒馆工具箱">
+                    <button id="tt_toolbox_update" class="tt-update-button menu_button" type="button" title="打开拓展更新" aria-controls="tt_updates_body">
                         <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i>
                         <span>更新</span>
                     </button>
@@ -147,6 +102,38 @@ function createSettingsPanel() {
                             </button>
                         </div>
                         <div id="tt_magic_wand_items" class="tt-item-list"></div>
+                    </div>
+                </section>
+                <section class="tt-module-card tt-updates" data-module="updates">
+                    <div class="tt-module-heading">
+                        <button type="button" id="tt_updates_toggle" aria-expanded="false" aria-controls="tt_updates_body">
+                            <strong>拓展更新</strong>
+                            <span id="tt_updates_count" class="tt-update-badge" hidden></span>
+                        </button>
+                        <div class="tt-module-actions">
+                            <label class="tt-switch" title="启用拓展更新">
+                                <input id="tt_updates_enabled" type="checkbox" aria-label="启用拓展更新">
+                                <span class="tt-switch-track" aria-hidden="true"></span>
+                            </label>
+                            <button id="tt_updates_arrow" class="tt-module-collapse" type="button"
+                                aria-label="展开或收起拓展更新" aria-expanded="false" aria-controls="tt_updates_body">
+                                <i class="fa-solid fa-circle-chevron-down" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div id="tt_updates_body" class="tt-module-body" hidden>
+                        <div class="tt-update-actions">
+                            <button type="button" class="menu_button" id="tt_check">检查更新</button>
+                            <button type="button" class="menu_button" id="tt_install">全部更新</button>
+                            <button type="button" class="menu_button" id="tt_reload" hidden>刷新生效</button>
+                        </div>
+                        <div id="tt_updates_status" class="notes" role="status"></div>
+                        <div id="tt_update_rows"></div>
+                        <details id="tt_pick">
+                            <summary>选择监测的拓展</summary>
+                            <input class="text_pole" type="search" id="tt_filter" aria-label="搜索已安装的拓展" placeholder="搜索名称或文件夹">
+                            <div id="tt_choices"></div>
+                        </details>
                     </div>
                 </section>
             </div>
@@ -192,6 +179,7 @@ function setupToolboxDrawer(panel) {
     });
 
     setExpanded(true);
+    return setExpanded;
 }
 
 jQuery(() => {
@@ -206,8 +194,7 @@ jQuery(() => {
     document.querySelector('#tavern_toolbox_settings')?.remove();
     const panel = createSettingsPanel();
     mount.append(panel);
-    setupToolboxDrawer(panel);
-    setupToolboxUpdater(panel);
+    const setExpanded = setupToolboxDrawer(panel);
 
     const magicWand = createMagicWandModule({
         settings: settings.modules.magicWand,
@@ -216,4 +203,15 @@ jQuery(() => {
     });
 
     magicWand.init();
+
+    createUpdateCenter({
+        root: panel,
+        settings: settings.modules.updates,
+        saveSettings: saveSettingsDebounced,
+        extensionNames,
+        extensionTypes,
+        getRequestHeaders,
+        isAdmin,
+        expandDrawer: () => setExpanded?.(true),
+    });
 });

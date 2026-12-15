@@ -231,3 +231,163 @@
         min-height: 42px;
     }
 }
+
+/* Extension update center */
+#tavern_toolbox_settings .tt-updates {
+    margin-top: 10px;
+}
+
+#tavern_toolbox_settings .tt-updates [hidden],
+#tavern_toolbox_settings .tt-update-badge[hidden] {
+    display: none !important;
+}
+
+#tavern_toolbox_settings #tt_updates_toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    align-self: stretch;
+    flex: 1;
+    color: inherit;
+    font: inherit;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+}
+
+#tavern_toolbox_settings .tt-update-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    vertical-align: middle;
+    min-width: 17px;
+    min-height: 17px;
+    padding: 1px 5px;
+    border-radius: 12px;
+    font: 600 11px/1.35 sans-serif;
+    color: white;
+    background: #c93643;
+    text-shadow: none;
+}
+
+#tavern_toolbox_settings .tt-update-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+#tavern_toolbox_settings .tt-update-actions:empty {
+    display: none;
+}
+
+#tavern_toolbox_settings .tt-updates .menu_button {
+    width: auto;
+    min-height: 32px;
+    margin: 0;
+    padding: 5px 8px;
+    font-size: 0.9em;
+    white-space: normal;
+}
+
+#tavern_toolbox_settings .tt-updates .menu_button:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+#tavern_toolbox_settings #tt_updates_status {
+    margin: 8px 0;
+    overflow-wrap: anywhere;
+}
+
+#tavern_toolbox_settings #tt_update_rows,
+#tavern_toolbox_settings #tt_choices {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    max-height: min(36vh, 320px);
+    scrollbar-width: thin;
+}
+#tavern_toolbox_settings #tt_choices {
+    max-height: min(30vh, 285px);
+}
+
+#tavern_toolbox_settings .tt-update-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 8px;
+    overflow-wrap: anywhere;
+    border-top: 1px solid var(--tt-border);
+    padding: 9px 1px;
+}
+
+#tavern_toolbox_settings .tt-update-row strong {
+    flex: 1 1 48%;
+    min-width: 0;
+}
+
+#tavern_toolbox_settings .tt-update-row .tt-update-actions {
+    width: 100%;
+    margin-top: 3px;
+}
+
+#tavern_toolbox_settings .tt-update-state {
+    flex-basis: 100%;
+    font-size: 0.9em;
+    opacity: 0.8;
+}
+
+#tavern_toolbox_settings .tt-has-update,
+#tavern_toolbox_settings #tt_reload {
+    opacity: 1;
+    color: var(--tt-accent);
+    font-weight: 600;
+}
+#tavern_toolbox_settings .tt-update-error {
+    opacity: 1;
+    font-weight: 600;
+}
+
+#tavern_toolbox_settings .tt-update-actions a {
+    font-size: 0.9em;
+    padding: 6px 2px;
+}
+
+#tavern_toolbox_settings #tt_pick {
+    border-top: 1px solid var(--tt-border);
+    padding-top: 6px;
+    margin-top: 5px;
+}
+#tavern_toolbox_settings #tt_pick summary {
+    cursor: pointer;
+    padding: 6px 0;
+}
+#tavern_toolbox_settings #tt_filter {
+    width: 100%;
+    margin: 5px 0;
+}
+#tavern_toolbox_settings #tt_choices label {
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    gap: 8px;
+    min-height: 40px;
+    padding: 5px 3px;
+    overflow-wrap: anywhere;
+}
+#tavern_toolbox_settings #tt_choices small {
+    display: block;
+    opacity: 0.7;
+}
+
+#tavern_toolbox_settings .tt-updates .tt-stop-watch {
+    min-height: 30px;
+    border: 0;
+    padding: 2px;
+    margin-left: auto;
+    background: transparent;
+    box-shadow: none;
+    color: inherit;
+    font-size: 0.8em;
+    opacity: 0.78;
+}
