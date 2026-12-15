@@ -2,7 +2,8 @@ import { getRequestHeaders, saveSettingsDebounced } from '../../../../script.js'
 import { extension_settings, extensionNames, extensionTypes } from '../../../extensions.js';
 import { createMagicWandModule } from './modules/magic-wand.js?v=022';
 import { isAdmin } from '../../../user.js';
-import { createUpdateCenter } from './modules/update-center.js?v=021';
+import { createUpdateCenter } from './modules/update-center.js?v=040';
+import { setupUninstall } from './modules/uninstall.js?v=040';
 import { createPageLayout } from './modules/page-layout.js?v=030';
 
 const EXTENSION_KEY = 'tavern_toolbox';
@@ -57,7 +58,7 @@ function createSettingsPanel() {
     panel.innerHTML = `
         <div class="inline-drawer">
             <div class="tt-drawer-toggle inline-drawer-toggle inline-drawer-header">
-                <b>酒馆工具箱</b>
+                <b><i class="fa-solid fa-toolbox tt-mark" aria-hidden="true"></i>酒馆工具箱</b>
                 <button type="button" id="tt_updates_badge" class="tt-update-badge" hidden
                     title="打开拓展更新" aria-controls="tt_updates_body"></button>
                 <button type="button" class="tt-drawer-actions" aria-label="展开或收起酒馆工具箱"
@@ -73,7 +74,7 @@ function createSettingsPanel() {
                         </button>
                         <div class="tt-module-actions">
                             <label class="tt-switch" title="启用魔法棒整理">
-                                <input id="tt_magic_wand_enabled" type="checkbox">
+                                <input id="tt_magic_wand_enabled" type="checkbox" aria-label="启用魔法棒整理">
                                 <span class="tt-switch-track" aria-hidden="true"></span>
                             </label>
                             <button
@@ -119,7 +120,14 @@ function createSettingsPanel() {
                         <input type="search" class="text_pole" id="tt_layout_search" placeholder="搜索拓展设置，含已隐藏项" aria-label="搜索拓展设置">
                         <div class="tt-list-heading">
                             <span id="tt_layout_count" class="notes" role="status"></span>
-                            <button type="button" id="tt_layout_reset" class="menu_button">恢复默认</button>
+                            <div class="tt-layout-tools">
+                                <button type="button" id="tt_layout_reset" class="menu_button">恢复默认</button>
+                                <button type="button" id="tt_uninstall" class="menu_button" aria-haspopup="dialog">批量卸载</button>
+                            </div>
+                        </div>
+                        <div id="tt_removed" hidden>
+                            <span class="notes" role="status"></span>
+                            <button type="button" id="tt_removed_reload" class="menu_button">刷新生效</button>
                         </div>
                         <div id="tt_layout_list" class="tt-item-list"></div>
                         <div id="tt_layout_hint" class="notes">点名称定位，长按左侧手柄拖动，轻点手柄可上下移。隐藏后拓展仍在运行。</div>
@@ -227,7 +235,7 @@ jQuery(() => {
     });
     const setExpanded = setupToolboxDrawer(panel, magicWand, layout);
 
-    createUpdateCenter({
+    const updates = createUpdateCenter({
         root: panel,
         settings: settings.modules.updates,
         saveSettings: saveSettingsDebounced,
@@ -240,5 +248,10 @@ jQuery(() => {
             layout.collapse();
             setExpanded?.(true);
         },
+    });
+    setupUninstall({
+        root: panel, updates, getRequestHeaders, isAdmin,
+        extensionNames, extensionTypes,
+        selfFolder: decodeURIComponent(new URL('.', import.meta.url).pathname.split('/').at(-2)),
     });
 });

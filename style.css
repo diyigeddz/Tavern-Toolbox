@@ -1,5 +1,5 @@
 #tavern_toolbox_settings {
-    --tt-accent: var(--SmartThemeQuoteColor);
+    --tt-accent: var(--SmartThemeQuoteColor, #cc6139);
     --tt-border: color-mix(in srgb, var(--SmartThemeBodyColor) 18%, transparent);
 }
 
@@ -44,15 +44,39 @@
     inset: -7px;
 }
 
+#tavern_toolbox_settings .tt-drawer-toggle > b {
+    display: inline-flex;
+    align-items: center;
+    gap: .45em;
+}
+
+#tavern_toolbox_settings .tt-mark {
+    color: var(--tt-accent);
+    font-size: .92em;
+    text-shadow: none;
+}
+
 #tavern_toolbox_settings #tt_toolbox_content {
-    padding-bottom: 10px;
+    padding: 2px 4px 6px 12px;
 }
 
 #tavern_toolbox_settings .tt-module-card {
-    padding: 12px;
-    border: 1px solid var(--tt-border);
-    border-radius: 10px;
-    background: color-mix(in srgb, var(--SmartThemeBlurTintColor) 74%, transparent);
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: none;
+}
+
+#tavern_toolbox_settings .tt-module-card + .tt-module-card {
+    border-top: 1px solid var(--tt-border);
+}
+
+#tavern_toolbox_settings .tt-module-heading > button > strong {
+    font-weight: 400 !important;
+    font-size: .91em;
+    text-align: start;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
 }
 
 #tavern_toolbox_settings .tt-module-heading,
@@ -64,20 +88,22 @@
 
 #tavern_toolbox_settings .tt-module-heading {
     justify-content: space-between;
-    gap: 12px;
+    gap: 6px;
+    min-height: 40px;
 }
 
 #tavern_toolbox_settings .tt-module-actions {
     display: inline-flex;
     flex: 0 0 auto;
     align-items: center;
-    gap: 8px;
+    gap: 2px;
 }
 
 #tavern_toolbox_settings .tt-module-collapse {
     display: inline-flex;
-    width: 28px;
-    height: 28px;
+    width: 38px;
+    height: 40px;
+    margin: 0;
     align-items: center;
     justify-content: center;
     padding: 0;
@@ -88,7 +114,21 @@
 }
 
 #tavern_toolbox_settings .tt-module-collapse i {
-    font-size: 1.35em;
+    display: none;
+}
+
+#tavern_toolbox_settings .tt-module-collapse::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border: solid currentColor;
+    border-width: 0 1.6px 1.6px 0;
+    opacity: .76;
+    transform: translateY(-2px) rotate(45deg);
+}
+
+#tavern_toolbox_settings .tt-module-collapse[aria-expanded="true"]::before {
+    transform: translateY(2px) rotate(225deg);
 }
 
 #tavern_toolbox_settings .tt-module-collapse:focus-visible {
@@ -104,7 +144,7 @@
 }
 
 #tavern_toolbox_settings .tt-module-body {
-    margin-top: 12px;
+    padding: 2px 4px 10px 0;
 }
 
 #tavern_toolbox_settings .tt-list-heading {
@@ -179,6 +219,11 @@
     position: relative;
     display: inline-flex;
     flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 40px;
+    margin: 0;
     cursor: pointer;
 }
 
@@ -192,8 +237,9 @@
 
 #tavern_toolbox_settings .tt-switch-track {
     position: relative;
-    width: 42px;
-    height: 24px;
+    box-sizing: border-box;
+    width: 32px;
+    height: 18px;
     border: 1px solid var(--tt-border);
     border-radius: 999px;
     background: color-mix(in srgb, var(--SmartThemeBodyColor) 18%, transparent);
@@ -202,10 +248,10 @@
 
 #tavern_toolbox_settings .tt-switch-track::after {
     position: absolute;
-    top: 3px;
-    left: 3px;
-    width: 16px;
-    height: 16px;
+    top: 2px;
+    left: 2px;
+    width: 12px;
+    height: 12px;
     border-radius: 50%;
     background: var(--SmartThemeBodyColor);
     content: '';
@@ -217,7 +263,7 @@
 }
 
 #tavern_toolbox_settings .tt-switch input:checked + .tt-switch-track::after {
-    transform: translateX(18px);
+    transform: translateX(14px);
 }
 
 #tavern_toolbox_settings .tt-switch input:focus-visible + .tt-switch-track {
@@ -230,10 +276,6 @@
 }
 
 @media (max-width: 520px) {
-    #tavern_toolbox_settings .tt-module-card {
-        padding: 10px;
-    }
-
     #tavern_toolbox_settings .tt-list-heading {
         align-items: flex-start;
     }
@@ -248,10 +290,6 @@
 }
 
 /* Extension update center */
-#tavern_toolbox_settings .tt-updates {
-    margin-top: 10px;
-}
-
 #tavern_toolbox_settings #tt_magic_wand_body[hidden],
 #tavern_toolbox_settings .tt-updates [hidden],
 #tavern_toolbox_settings .tt-update-badge[hidden] {
@@ -266,6 +304,9 @@
     gap: 6px;
     align-self: stretch;
     flex: 1;
+    min-width: 0;
+    margin: 0;
+    justify-content: flex-start;
     color: inherit;
     font: inherit;
     padding: 0;
@@ -455,10 +496,22 @@
     outline: 2px solid var(--SmartThemeQuoteColor, currentColor) !important;
     outline-offset: -2px;
 }
-#tavern_toolbox_settings .tt-layout { margin-top: 10px; }
 #tavern_toolbox_settings #tt_layout_body[hidden] { display: none !important; }
 #tt_layout_search { box-sizing: border-box; width: 100%; margin: 0 0 7px; }
-#tavern_toolbox_settings #tt_layout_reset {
+#tavern_toolbox_settings .tt-layout-tools,
+#tavern_toolbox_settings #tt_removed {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+#tavern_toolbox_settings .tt-layout-tools { justify-content: flex-end; }
+#tavern_toolbox_settings .tt-layout .tt-list-heading { flex-wrap: wrap; align-items: center; }
+#tavern_toolbox_settings #tt_removed { margin-bottom: 8px; }
+#tavern_toolbox_settings #tt_removed[hidden] { display: none !important; }
+#tavern_toolbox_settings .tt-layout-tools button,
+#tavern_toolbox_settings #tt_removed_reload {
+    min-height: 34px;
     flex: none;
     margin: 0;
     width: auto;
@@ -528,3 +581,57 @@
 #tt_layout_list .tt-after { box-shadow: inset 0 -2px var(--tt-accent); }
 #tt_layout_list .tt-layout-steps { grid-column: 2 / -1; display: flex; gap: 5px; }
 #tt_layout_hint { margin-top: 8px; font-size: .84em; line-height: 1.5; }
+
+
+/* Uninstall is deliberately separate from the hide/pin list. */
+#tt_remove_dialog {
+    box-sizing: border-box;
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    color: var(--SmartThemeBodyColor, CanvasText);
+    background: var(--SmartThemeBlurTintColor, Canvas);
+    background: color-mix(in srgb, var(--SmartThemeBlurTintColor, Canvas) 94%, Canvas);
+    backdrop-filter: blur(22px);
+    border: 1px solid var(--SmartThemeBorderColor, currentColor);
+    border-radius: 14px;
+    width: min(92vw, 470px);
+    max-height: 82vh;
+    max-height: 82dvh;
+    padding: 16px;
+    text-align: start;
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+#tt_remove_dialog[open] { display: flex; flex-direction: column; gap: 10px; }
+#tt_remove_dialog::backdrop { background: rgb(0 0 0 / 42%); }
+#tt_remove_dialog [hidden] { display: none !important; }
+#tt_remove_dialog > * { flex: none; }
+#tt_remove_dialog input[type=search] { margin: 0; width: 100%; }
+#tt_remove_dialog .tt-message { font-size: .9em; line-height: 1.5; overflow-wrap: anywhere; }
+#tt_remove_dialog .tt-targets {
+    flex: 0 1 auto;
+    min-height: 54px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+}
+#tt_remove_dialog label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    padding: 8px 2px;
+    min-height: 44px;
+    overflow-wrap: anywhere;
+    line-height: 1.4;
+}
+#tt_remove_dialog label + label { border-top: 1px solid color-mix(in srgb, currentColor 16%, transparent); }
+#tt_remove_dialog label:has(input) { cursor: pointer; }
+#tt_remove_dialog label span { min-width: 0; }
+#tt_remove_dialog label small { display: block; opacity: .8; unicode-bidi: plaintext; }
+#tt_remove_dialog label input { flex: none; }
+#tt_remove_dialog .tt-buttons { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+#tt_remove_dialog .menu_button { width: auto; margin: 0; min-height: 40px; padding: 6px 12px; }
+#tt_remove_dialog .menu_button:disabled { opacity: .5; }
+#tt_remove_dialog .tt-danger { background: #a53035; color: white; text-shadow: none; }

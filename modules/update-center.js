@@ -264,6 +264,7 @@ export function createUpdateCenter({
         install.textContent = count ? '全部更新 (' + count + ')' : '全部更新';
         reload.hidden = !pendingReload;
         reload.disabled = busy;
+        find('removed_reload').disabled = busy;
         const failed = monitored.filter(e => e.state === 'error').length;
         const summary = '已监测 ' + monitored.length + ' 个' + (failed ? ' · ' + failed + ' 个失败' : '');
         status.textContent = !enabled.checked ? '监测已关闭，已保留选择' :
@@ -447,15 +448,54 @@ export function createUpdateCenter({
     picker.addEventListener('toggle', () => void loadChoices());
     check.addEventListener('click', () => void run(selected(), 'check'));
     install.addEventListener('click', () => update(available()));
-    reload.addEventListener('click', () => {
+    function refresh() {
         if (!busy && pendingReload && window.confirm('确认已保存当前输入、生成已结束？将刷新整个酒馆页面。')) {
             window.location.reload();
         }
-    });
+    }
+    reload.addEventListener('click', refresh);
+    find('removed_reload').addEventListener('click', refresh);
     document.addEventListener('visibilitychange', () => {
         if (!document.hidden && enabled.checked && root.isConnected) schedule();
     });
     showChoices();
     render();
     if (enabled.checked && selected().length) timer = setTimeout(autoCheck, 10000);
+
+    // Serialize directory removal with every Git operation, including background checks.
+    return {
+        refresh,
+        async withRemoval(task) {
+            if (busy) return false;
+            busy = true;
+            enabled.disabled = true;
+            progress = '正在卸载拓展…';
+            clearTimeout(timer);
+            clearTimeout(candidateTimer);
+            const removed = new Set();
+            try {
+                render();
+                showChoices();
+                await task(key => removed.add(key));
+            } finally {
+                busy = false;
+                enabled.disabled = false;
+                progress = '';
+                if (removed.size) {
+                    pendingReload = true;
+                    for (const key of removed) {
+                        const i = entries.findIndex(e => e.key === key);
+                        if (i >= 0) entries.splice(i, 1);
+                        watched.delete(key);
+                        ignored.delete(key);
+                    }
+                    persist();
+                }
+                showChoices();
+                render();
+                schedule();
+            }
+            return true;
+        },
+    };
 }
