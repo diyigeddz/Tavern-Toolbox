@@ -62,11 +62,11 @@ function createSettingsPanel() {
                 <button type="button" id="tt_updates_badge" class="tt-update-badge" hidden
                     title="打开拓展更新" aria-controls="tt_updates_body"></button>
                 <button type="button" class="tt-drawer-actions" aria-label="展开或收起酒馆工具箱"
-                    aria-expanded="true" aria-controls="tt_toolbox_content">
-                    <span class="inline-drawer-icon fa-solid fa-circle-chevron-up up" aria-hidden="true"></span>
+                    aria-expanded="false" aria-controls="tt_toolbox_content">
+                    <span class="inline-drawer-icon fa-solid fa-circle-chevron-down down" aria-hidden="true"></span>
                 </button>
             </div>
-            <div id="tt_toolbox_content" class="inline-drawer-content">
+            <div id="tt_toolbox_content" class="inline-drawer-content" hidden>
                 <section class="tt-module-card" data-module="magic-wand">
                     <div class="tt-module-heading">
                         <button type="button" id="tt_magic_wand_toggle" aria-expanded="false" aria-controls="tt_magic_wand_body">
@@ -198,6 +198,7 @@ function setupToolboxDrawer(panel, magicWand, layout) {
             magicWand.collapse();
             layout.collapse();
         }
+        content.hidden = !expanded;
         content.style.display = expanded ? 'block' : 'none';
         icon.classList.toggle('up', expanded);
         icon.classList.toggle('fa-circle-chevron-up', expanded);
@@ -214,7 +215,7 @@ function setupToolboxDrawer(panel, magicWand, layout) {
         toggle();
     });
 
-    setExpanded(true);
+    setExpanded(false);
     return setExpanded;
 }
 

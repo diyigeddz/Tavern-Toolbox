@@ -370,6 +370,7 @@
 #tavern_toolbox_settings .tt-search input.text_pole::placeholder { color: currentColor !important; opacity: .62 !important; }
 
 /* Extension update center */
+#tavern_toolbox_settings #tt_toolbox_content[hidden],
 #tavern_toolbox_settings #tt_magic_wand_body[hidden],
 #tavern_toolbox_settings .tt-updates [hidden],
 #tavern_toolbox_settings .tt-update-badge[hidden] {

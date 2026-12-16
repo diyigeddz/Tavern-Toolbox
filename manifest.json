@@ -3,9 +3,9 @@
   "loading_order": 10,
   "requires": [],
   "optional": [],
-  "js": "index.js?v=042",
-  "css": "style.css?v=042",
+  "js": "index.js?v=043",
+  "css": "style.css?v=043",
   "author": "diyigeddz",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "homePage": "https://github.com/diyigeddz/Tavern-Toolbox"
 }
