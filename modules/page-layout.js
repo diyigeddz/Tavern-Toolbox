@@ -63,7 +63,7 @@ function scanColumns(columns, root) {
                 return;
             }
         }
-        const label = locked ? '酒馆工具箱' : header ? titleOf(header) :
+        const label = locked ? '十月工具箱' : header ? titleOf(header) :
             node.matches('button, .menu_button, [role="button"]') ? clean(node.textContent).slice(0,80) : '';
         if (!label) return;
         const token = header?.getAttribute('data-i18n') || header?.querySelector('[data-i18n]')?.getAttribute('data-i18n');

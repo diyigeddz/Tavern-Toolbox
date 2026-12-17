@@ -1,11 +1,11 @@
 {
-  "display_name": "酒馆工具箱",
+  "display_name": "十月工具箱",
   "loading_order": 10,
   "requires": [],
   "optional": [],
-  "js": "index.js?v=043",
+  "js": "index.js?v=044",
   "css": "style.css?v=043",
   "author": "diyigeddz",
-  "version": "0.4.3",
+  "version": "0.4.4",
   "homePage": "https://github.com/diyigeddz/Tavern-Toolbox"
 }

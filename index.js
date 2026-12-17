@@ -3,8 +3,8 @@ import { extension_settings, extensionNames, extensionTypes } from '../../../ext
 import { createMagicWandModule } from './modules/magic-wand.js?v=041';
 import { isAdmin } from '../../../user.js';
 import { createUpdateCenter } from './modules/update-center.js?v=042';
-import { setupUninstall } from './modules/uninstall.js?v=040';
-import { createPageLayout } from './modules/page-layout.js?v=041';
+import { setupUninstall } from './modules/uninstall.js?v=044';
+import { createPageLayout } from './modules/page-layout.js?v=044';
 
 const EXTENSION_KEY = 'tavern_toolbox';
 
@@ -58,10 +58,10 @@ function createSettingsPanel() {
     panel.innerHTML = `
         <div class="inline-drawer">
             <div class="tt-drawer-toggle inline-drawer-toggle inline-drawer-header">
-                <b><i class="fa-solid fa-toolbox tt-mark" aria-hidden="true"></i>酒馆工具箱</b>
+                <b><i class="fa-solid fa-toolbox tt-mark" aria-hidden="true"></i>十月工具箱</b>
                 <button type="button" id="tt_updates_badge" class="tt-update-badge" hidden
                     title="打开拓展更新" aria-controls="tt_updates_body"></button>
-                <button type="button" class="tt-drawer-actions" aria-label="展开或收起酒馆工具箱"
+                <button type="button" class="tt-drawer-actions" aria-label="展开或收起十月工具箱"
                     aria-expanded="false" aria-controls="tt_toolbox_content">
                     <span class="inline-drawer-icon fa-solid fa-circle-chevron-down down" aria-hidden="true"></span>
                 </button>
@@ -224,7 +224,7 @@ jQuery(() => {
     const mount = document.querySelector('#extensions_settings');
 
     if (!mount) {
-        console.error('[酒馆工具箱] 找不到拓展设置区域，初始化已停止。');
+        console.error('[十月工具箱] 找不到拓展设置区域，初始化已停止。');
         return;
     }
 

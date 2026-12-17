@@ -35,7 +35,7 @@ async function describe(entry) {
     const name = data.display_name.trim();
     const version = String(data.version || '');
     const home = String(data.homePage || '');
-    const protectedTool = name === '酒馆工具箱' || /github\.com\/diyigeddz\/tavern-toolbox(?:[./#?]|$)/i.test(home);
+    const protectedTool = ['十月工具箱', '酒馆工具箱'].includes(name) || /github\.com\/diyigeddz\/tavern-toolbox(?:[./#?]|$)/i.test(home);
     return {
         ...entry, name, version, protectedTool,
         fingerprint: JSON.stringify([name, version, home, data.author, data.js]),
